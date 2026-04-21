@@ -1,0 +1,56 @@
+import {
+  Search,
+  Euro,
+  Shield,
+  FileText,
+  Home,
+  Key,
+  Users,
+  Building2,
+  Briefcase,
+  GraduationCap,
+  Scale,
+  Clock,
+  Building,
+  Heart,
+  CreditCard,
+  Stethoscope,
+  Pill,
+  Phone,
+  Hospital,
+  FileHeart,
+  ShieldCheck,
+  HelpCircle,
+  BookOpen,
+} from "lucide-react"
+
+const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  Search,
+  Euro,
+  Shield,
+  FileText,
+  Home,
+  Key,
+  Users,
+  Building2,
+  Briefcase,
+  GraduationCap,
+  Scale,
+  Clock,
+  Building,
+  Heart,
+  CreditCard,
+  Stethoscope,
+  Pill,
+  Phone,
+  Hospital,
+  FileHeart,
+  ShieldCheck,
+  HelpCircle,
+  BookOpen,
+}
+
+export function getIcon(iconName: string, className: string = "w-5 h-5") {
+  const IconComponent = iconMap[iconName] || HelpCircle
+  return <IconComponent className={className} />
+}

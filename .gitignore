@@ -1,0 +1,37 @@
+# ── Fichiers de secrets — NE JAMAIS COMMITTER ─────────────────────────────────
+
+# Variables d'environnement locales (contiennent mots de passe, JWT secret, clés API)
+.env
+.env.local
+.env.*.local
+welhome-frontend/.env.local
+
+# Clés API France Travail et autres secrets applicatifs
+welhome-backend/job-service/.env.dev
+welhome-backend/job-service/.env.local
+
+# ── Artefacts de build ────────────────────────────────────────────────────────
+
+# Java / Maven
+welhome-backend/auth-service/target/
+welhome-backend/logement-service/target/
+
+# PHP / Symfony
+welhome-backend/job-service/var/
+welhome-backend/job-service/vendor/
+
+# .NET
+welhome-backend/sante-service/bin/
+welhome-backend/sante-service/obj/
+welhome-backend/sante-service/SanteService.Tests/bin/
+welhome-backend/sante-service/SanteService.Tests/obj/
+
+# Next.js / Node
+welhome-frontend/.next/
+welhome-frontend/node_modules/
+
+# ── Logs et fichiers temporaires ──────────────────────────────────────────────
+logs/
+*.log
+.DS_Store
+Thumbs.db

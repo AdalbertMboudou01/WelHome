@@ -1,0 +1,32 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  application:
+    name: logement-service
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:15434/welhome_logement}
+    username: ${DATABASE_USERNAME:welhome}
+    password: ${DATABASE_PASSWORD:welhome_dev}
+    driver-class-name: ${DATABASE_DRIVER:org.postgresql.Driver}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+server:
+  port: ${PORT:8082}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+welhome:
+  jwt:
+    secret: ${JWT_SECRET}
+
+logging:
+  level:
+    org.springframework.security: INFO

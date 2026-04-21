@@ -1,0 +1,74 @@
+{
+  "description": "Inventaire des 4 bases PostgreSQL WelHome (étape 2) — une base par microservice.",
+  "isolation": "Aucune clé étrangère entre bases ; identité transverse via JWT (email / sub).",
+  "databases": [
+    {
+      "name": "welhome_auth",
+      "serviceId": "auth",
+      "dockerContainer": "welhome-db-auth",
+      "defaultHostPort": 15432,
+      "envPort": "WELHOME_DB_AUTH_PORT",
+      "tables": [
+        {
+          "name": "users",
+          "columns": ["id", "email", "password", "created_at"]
+        }
+      ],
+      "recommendedEvolutions": ["user_profile", "user_preferences", "password_reset_token"]
+    },
+    {
+      "name": "welhome_job",
+      "serviceId": "job",
+      "dockerContainer": "welhome-db-job",
+      "defaultHostPort": 15433,
+      "envPort": "WELHOME_DB_JOB_PORT",
+      "tables": [
+        {
+          "name": "job_offer",
+          "columns": [
+            "id",
+            "title",
+            "description",
+            "city",
+            "employer_name",
+            "weekly_hours",
+            "active",
+            "created_at",
+            "slug",
+            "application_url"
+          ]
+        }
+      ],
+      "systemTables": ["doctrine_migration_versions"],
+      "recommendedEvolutions": ["slug", "application_url", "employer_id"]
+    },
+    {
+      "name": "welhome_logement",
+      "serviceId": "logement",
+      "dockerContainer": "welhome-db-logement",
+      "defaultHostPort": 15434,
+      "envPort": "WELHOME_DB_LOGEMENT_PORT",
+      "tables": [
+        {
+          "name": "housing_guide",
+          "columns": ["id", "title", "summary", "source_name", "source_url", "category"]
+        }
+      ],
+      "recommendedEvolutions": ["slug", "content_json", "category_ref"]
+    },
+    {
+      "name": "welhome_sante",
+      "serviceId": "sante",
+      "dockerContainer": "welhome-db-sante",
+      "defaultHostPort": 15435,
+      "envPort": "WELHOME_DB_SANTE_PORT",
+      "tables": [
+        {
+          "name": "sante_guide",
+          "columns": ["id", "title", "summary", "source_name", "source_url", "category"]
+        }
+      ],
+      "recommendedEvolutions": ["slug", "content_json", "category_ref"]
+    }
+  ]
+}

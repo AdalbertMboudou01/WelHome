@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sante-service", "sante-service.csproj", "{EAA07BD8-E4E4-4E90-96EB-EDDE844EB143}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SanteService.Tests", "SanteService.Tests\SanteService.Tests.csproj", "{DCF69EA8-A842-402B-B2F7-E33BDB5638CD}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{EAA07BD8-E4E4-4E90-96EB-EDDE844EB143}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EAA07BD8-E4E4-4E90-96EB-EDDE844EB143}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EAA07BD8-E4E4-4E90-96EB-EDDE844EB143}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EAA07BD8-E4E4-4E90-96EB-EDDE844EB143}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DCF69EA8-A842-402B-B2F7-E33BDB5638CD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DCF69EA8-A842-402B-B2F7-E33BDB5638CD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DCF69EA8-A842-402B-B2F7-E33BDB5638CD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DCF69EA8-A842-402B-B2F7-E33BDB5638CD}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

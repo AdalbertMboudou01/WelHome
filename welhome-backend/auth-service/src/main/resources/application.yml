@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: auth-service
+  datasource:
+    # Base dédiée : conteneur Docker welhome-db-auth (port hôte 15432 par défaut)
+    url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:15432/welhome_auth}
+    username: ${DATABASE_USERNAME:welhome}
+    password: ${DATABASE_PASSWORD:welhome_dev}
+    driver-class-name: ${DATABASE_DRIVER:org.postgresql.Driver}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: ${PORT:8085}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+welhome:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+logging:
+  level:
+    org.springframework.security: INFO

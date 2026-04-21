@@ -1,0 +1,174 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# WelHome — docker-compose-example.yml
+#
+# Fichier d'exemple à copier pour démarrer l'infrastructure locale.
+# NE CONTIENT AUCUNE CREDENTIAL RÉELLE — sûr à publier sur GitHub.
+#
+# MISE EN ROUTE :
+#   1. Copiez ce fichier en .env à la racine :
+#        cp .env.example .env
+#      Puis renseignez les valeurs dans .env (voir section Variables ci-dessous).
+#
+#   2. Copiez l'exemple frontend :
+#        cp welhome-frontend/.env.example welhome-frontend/.env.local
+#      Puis ajoutez vos clés France Travail dans welhome-frontend/.env.local.
+#
+#   3. Lancez les conteneurs (bases de données + gateway) :
+#        docker compose up -d
+#
+#   4. Démarrez les services applicatifs sur l'hôte :
+#        - auth-service     → port 8085  (Spring Boot : mvn spring-boot:run)
+#        - job-service      → port 8000  (Symfony     : symfony server:start)
+#        - logement-service → port 8082  (Spring Boot : mvn spring-boot:run)
+#        - sante-service    → port 8083  (.NET        : dotnet run)
+#        - frontend         → port 3000  (Next.js     : npm run dev)
+#
+# VARIABLES REQUISES (à renseigner dans .env) :
+#
+#   WELHOME_POSTGRES_USER      Utilisateur PostgreSQL commun aux 4 bases
+#   WELHOME_POSTGRES_PASSWORD  Mot de passe PostgreSQL (choisissez-en un fort)
+#   JWT_SECRET                 Secret partagé HS256 ≥ 256 bits (32+ caractères aléatoires)
+#                              Générer : openssl rand -base64 48
+#
+#   WELHOME_DB_AUTH_PORT       Port hôte → base auth     (défaut : 15432)
+#   WELHOME_DB_JOB_PORT        Port hôte → base job      (défaut : 15433)
+#   WELHOME_DB_LOGEMENT_PORT   Port hôte → base logement (défaut : 15434)
+#   WELHOME_DB_SANTE_PORT      Port hôte → base santé    (défaut : 15435)
+#   WELHOME_GATEWAY_PORT       Port hôte → gateway Nginx (défaut : 8888)
+#
+# VARIABLES OPTIONNELLES :
+#   WELHOME_GATEWAY_URL        Si défini, le frontend envoie tout /api/* vers ce gateway.
+#                              Ex : http://127.0.0.1:8888
+#                              Si absent, Next.js proxifie directement vers chaque service.
+# ──────────────────────────────────────────────────────────────────────────────
+
+name: welhome
+
+services:
+
+  # ── Base de données auth-service (Spring Boot) ─────────────────────────────
+  db_auth:
+    image: postgres:16-alpine
+    container_name: welhome-db-auth
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${WELHOME_POSTGRES_USER:-welhome}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB:       welhome_auth
+    volumes:
+      - db_auth_data:/var/lib/postgresql/data
+    ports:
+      - "${WELHOME_DB_AUTH_PORT:-15432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_auth"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - welhome
+
+  # ── Base de données job-service (Symfony) ──────────────────────────────────
+  db_job:
+    image: postgres:16-alpine
+    container_name: welhome-db-job
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${WELHOME_POSTGRES_USER:-welhome}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB:       welhome_job
+    volumes:
+      - db_job_data:/var/lib/postgresql/data
+    ports:
+      - "${WELHOME_DB_JOB_PORT:-15433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_job"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - welhome
+
+  # ── Base de données logement-service (Spring Boot) ─────────────────────────
+  db_logement:
+    image: postgres:16-alpine
+    container_name: welhome-db-logement
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${WELHOME_POSTGRES_USER:-welhome}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB:       welhome_logement
+    volumes:
+      - db_logement_data:/var/lib/postgresql/data
+    ports:
+      - "${WELHOME_DB_LOGEMENT_PORT:-15434}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_logement"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - welhome
+
+  # ── Base de données sante-service (.NET) ───────────────────────────────────
+  db_sante:
+    image: postgres:16-alpine
+    container_name: welhome-db-sante
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${WELHOME_POSTGRES_USER:-welhome}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB:       welhome_sante
+    volumes:
+      - db_sante_data:/var/lib/postgresql/data
+    ports:
+      - "${WELHOME_DB_SANTE_PORT:-15435}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_sante"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - welhome
+
+  # ── Passerelle Nginx — point d'entrée unique vers les microservices ─────────
+  # Route /api/auth → :8085, /api/jobs → :8000, /api/logement → :8082, /api/sante → :8083
+  gateway:
+    image: nginx:alpine
+    container_name: welhome-gateway
+    restart: unless-stopped
+    ports:
+      - "${WELHOME_GATEWAY_PORT:-8888}:80"
+    volumes:
+      - ./welhome-backend/gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db_auth:
+        condition: service_healthy
+      db_job:
+        condition: service_healthy
+      db_logement:
+        condition: service_healthy
+      db_sante:
+        condition: service_healthy
+    networks:
+      - welhome
+
+volumes:
+  db_auth_data:
+    name: welhome_db_auth_data
+  db_job_data:
+    name: welhome_db_job_data
+  db_logement_data:
+    name: welhome_db_logement_data
+  db_sante_data:
+    name: welhome_db_sante_data
+
+networks:
+  welhome:
+    name: welhome_net
+    driver: bridge

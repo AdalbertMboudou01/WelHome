@@ -1,0 +1,71 @@
+{
+  "description": "Registre des microservices WelHome — ports et préfixes API (hôte local). La passerelle Nginx route vers host.docker.internal.",
+  "backendRoot": "welhome-backend",
+  "dockerComposeFile": "welhome-backend/docker-compose.yml",
+  "gateway": {
+    "port": 8888,
+    "publicBasePath": "/",
+    "dockerService": "gateway",
+    "note": "Point d’entrée HTTP unique pour les clients (navigateur, frontend Next avec rewrites)."
+  },
+  "sharedAuth": {
+    "type": "JWT_HS256",
+    "envVar": "JWT_SECRET",
+    "claimEmail": "email",
+    "claimSubject": "sub"
+  },
+  "services": [
+    {
+      "id": "auth",
+      "name": "auth-service",
+      "runtime": "Spring Boot",
+      "hostPort": 8085,
+      "apiPrefix": "/api/auth",
+      "healthPath": "/actuator/health",
+      "database": "welhome_auth",
+      "dbHostPortEnv": "WELHOME_DB_AUTH_PORT",
+      "defaultDbPort": 15432
+    },
+    {
+      "id": "job",
+      "name": "job-service",
+      "runtime": "Symfony / PHP",
+      "hostPort": 8000,
+      "listenBind": "0.0.0.0",
+      "apiPrefix": "/api/jobs",
+      "healthPath": "/api/health",
+      "database": "welhome_job",
+      "dbHostPortEnv": "WELHOME_DB_JOB_PORT",
+      "defaultDbPort": 15433
+    },
+    {
+      "id": "logement",
+      "name": "logement-service",
+      "runtime": "Spring Boot",
+      "hostPort": 8082,
+      "apiPrefix": "/api/logement",
+      "healthPath": "/api/health",
+      "database": "welhome_logement",
+      "dbHostPortEnv": "WELHOME_DB_LOGEMENT_PORT",
+      "defaultDbPort": 15434
+    },
+    {
+      "id": "sante",
+      "name": "sante-service",
+      "runtime": ".NET 8",
+      "hostPort": 8083,
+      "listenBind": "0.0.0.0",
+      "apiPrefix": "/api/sante",
+      "healthPath": "/api/health",
+      "database": "welhome_sante",
+      "dbHostPortEnv": "WELHOME_DB_SANTE_PORT",
+      "defaultDbPort": 15435
+    }
+  ],
+  "presentation": {
+    "id": "welhome-frontend",
+    "runtime": "Next.js",
+    "defaultPort": 3000,
+    "apiPattern": "Le navigateur appelle /api/* sur l’origine Next ; next.config rewrites vers WELHOME_GATEWAY_URL (passerelle)."
+  }
+}

@@ -1,0 +1,6 @@
+@sante_service_HostAddress = http://localhost:5066
+
+GET {{sante_service_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

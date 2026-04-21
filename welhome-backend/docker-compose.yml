@@ -1,0 +1,129 @@
+# WelHome — quatre instances PostgreSQL isolées (un volume par base).
+# Copier .env.example vers . puis : docker compose up -d
+# À la racine du dépôt : un lien symbolique `docker-compose.yml` → ce fichier permet
+# `docker compose up -d` sans se placer dans welhome-backend/.
+#
+# Connexion depuis la machine hôte (exemples) :
+#   auth      : jdbc:postgresql://localhost:${WELHOME_DB_AUTH_PORT:-15432}/welhome_auth
+#   job       : postgresql://USER:PASS@127.0.0.1:${WELHOME_DB_JOB_PORT:-15433}/welhome_job?serverVersion=16
+#   logement  : jdbc:postgresql://localhost:${WELHOME_DB_LOGEMENT_PORT:-15434}/welhome_logement
+#   sante     : Host=127.0.0.1;Port=${WELHOME_DB_SANTE_PORT:-15435};Database=welhome_sante;Username=...;Password=...
+#
+# Nom de projet fixe : évite les warnings si ce fichier est lancé depuis welhome-backend/ (sinon le projet
+# devient « welhome-backend » et ne correspond plus au réseau / volumes créés sous « welhome »).
+
+name: welhome
+
+services:
+  db_auth:
+    image: postgres:16-alpine
+    container_name: welhome-db-auth
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${WELHOME_POSTGRES_USER:-welhome}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-welhome_dev}
+      POSTGRES_DB: welhome_auth
+    volumes:
+      - db_auth_data:/var/lib/postgresql/data
+    ports:
+      - "${WELHOME_DB_AUTH_PORT:-15432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_auth"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - welhome
+
+  db_job:
+    image: postgres:16-alpine
+    container_name: welhome-db-job
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${WELHOME_POSTGRES_USER:-welhome}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-welhome_dev}
+      POSTGRES_DB: welhome_job
+    volumes:
+      - db_job_data:/var/lib/postgresql/data
+    ports:
+      - "${WELHOME_DB_JOB_PORT:-15433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_job"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - welhome
+
+  db_logement:
+    image: postgres:16-alpine
+    container_name: welhome-db-logement
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${WELHOME_POSTGRES_USER:-welhome}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-welhome_dev}
+      POSTGRES_DB: welhome_logement
+    volumes:
+      - db_logement_data:/var/lib/postgresql/data
+    ports:
+      - "${WELHOME_DB_LOGEMENT_PORT:-15434}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_logement"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - welhome
+
+  db_sante:
+    image: postgres:16-alpine
+    container_name: welhome-db-sante
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${WELHOME_POSTGRES_USER:-welhome}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-welhome_dev}
+      POSTGRES_DB: welhome_sante
+    volumes:
+      - db_sante_data:/var/lib/postgresql/data
+    ports:
+      - "${WELHOME_DB_SANTE_PORT:-15435}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_sante"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - welhome
+
+  # Passerelle HTTP (Nginx) : un seul point d’entrée vers les APIs sur l’hôte (étape 4).
+  gateway:
+    image: nginx:alpine
+    container_name: welhome-gateway
+    restart: unless-stopped
+    ports:
+      - "${WELHOME_GATEWAY_PORT:-8888}:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - welhome
+
+volumes:
+  db_auth_data:
+    name: welhome_db_auth_data
+  db_job_data:
+    name: welhome_db_job_data
+  db_logement_data:
+    name: welhome_db_logement_data
+  db_sante_data:
+    name: welhome_db_sante_data
+
+networks:
+  welhome:
+    name: welhome_net
+    driver: bridge
