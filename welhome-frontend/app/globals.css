@@ -75,8 +75,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-lora), 'Lora', Georgia, serif;
-  --font-mono: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
