@@ -5,13 +5,12 @@
  * - Récupération des offres par commune INSEE
  * - Normalisation vers StudentJob
  * - Filtrage + scoring "job étudiant"
- * - Cache interne (TTL 15 min pour les jobs, 90 min pour le token)
+ * - Cache interne : offres 15 min, jeton un peu moins que sa durée réelle
  *
- * TODO : Créer une application sur https://francetravail.io/data/api/offresemploi
- *        et renseigner FRANCE_TRAVAIL_CLIENT_ID et FRANCE_TRAVAIL_CLIENT_SECRET dans .env.local
+ * Clés : FRANCE_TRAVAIL_CLIENT_ID et FRANCE_TRAVAIL_CLIENT_SECRET (voir .env.example).
  */
 
-import { cacheGet, cacheSet, cacheHas, TTL } from "./simple-cache"
+import { cacheDelete, cacheGet, cacheSet, cacheHas, TTL } from "./simple-cache"
 import type { StudentJob } from "./types"
 
 // ─── Endpoints ────────────────────────────────────────────────────────────────
@@ -21,6 +20,16 @@ const FT_TOKEN_URL =
 
 const FT_JOBS_URL =
   "https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search"
+
+const FT_TIMEOUT_MS = 10_000
+
+/** Les clés France Travail ne sont pas configurées sur le serveur. */
+export class MissingCredentialsError extends Error {
+  constructor() {
+    super("FRANCE_TRAVAIL_CLIENT_ID et FRANCE_TRAVAIL_CLIENT_SECRET non configurés")
+    this.name = "MissingCredentialsError"
+  }
+}
 
 // ─── Types raw API France Travail ─────────────────────────────────────────────
 
@@ -59,6 +68,11 @@ export interface FranceTravailOffreRaw {
   salaire?: FtSalaire
   origineOffre?: FtOrigineOffre
   appellationlibelle?: string
+  /** "D" débutant accepté, "S" souhaitée, "E" exigée */
+  experienceExige?: string
+  /** Ex: "Débutant accepté", "6 mois", "10 An(s)" */
+  experienceLibelle?: string
+  alternance?: boolean
 }
 
 interface FtSearchResponse {
@@ -67,201 +81,151 @@ interface FtSearchResponse {
 
 // ─── Filtre étudiant ──────────────────────────────────────────────────────────
 
-const POSITIVE_KW = [
-  "étudiant",
-  "etudiants",
-  "temps partiel",
-  "week-end",
-  "weekend",
-  "soir",
-  "soirée",
-  "soiree",
-  "vendeur",
-  "vendeuse",
-  "serveur",
-  "serveuse",
-  "caisse",
-  "hôte",
-  "hôtesse",
-  "hote",
-  "hotesse",
-  "baby-sitting",
-  "baby sitter",
-  "babysitter",
-  "babysitting",
-  "soutien scolaire",
-  "préparateur de commandes",
-  "preparateur de commandes",
-  "preparateur",
-  "accueil",
-  "extra",
-  "vacataire",
-  "livreur",
-  "manutentionnaire",
-  "agent d'entretien",
-  "nettoyage",
-  "plonge",
-  "plongeur",
-  "téléconseiller",
-  "teleconseiller",
-  "enquêteur",
-  "enqueteur",
-  "animateur",
-  "surveillant",
-  "job etudiant",
-  "emploi etudiant",
-]
-
-const NEGATIVE_KW = [
-  "alternance",
-  "apprentissage",
-  "apprenti",
-  "stage long",
-  "stage de fin d'etudes",
-  "stage de fin d etudes",
-  "these",
-  "doctorant",
-  "ingenieur d'etudes",
-  "cadre dirigeant",
-  "contrat de professionnalisation",
-  "contrat pro",
-  // Professions réglementées / qualifications élevées → pas pour un étudiant débutant
-  "medecin",
-  "chirurgien",
-  "kinesitherapeute",
-  "infirmier",
-  "infirmiere",
-  "pharmacien",
-  "psychomotricien",
-  "puericulteur",
-  "educateur jeunes enfants",
-  "directeur",
-  "directrice",
-  "responsable juridique",
-  "responsable flux",
-  "chef de projet",
-  "chef du service",
-  "data scientist",
-  "product owner",
-  "lead developer",
-  "architecte",
-  "ingenieur",
-  "brevet professionnel",
-  "diplome d'etat",
-  "program director",
-  "pontier",
-  "electromecanicien",
-  "serrurier metallier",
-]
-
 function normalizeText(s: string): string {
   return s
     .toLowerCase()
+    .replace(/œ/g, "oe")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    .replace(/’/g, "'")
 }
+
+/** Cherche des mots entiers (pluriel admis) : « these » ne reconnaît pas « synthese ». */
+function wordsPattern(words: readonly string[], flags = ""): RegExp {
+  return new RegExp(`(?<![a-z0-9])(?:${words.join("|")})[sx]?(?![a-z0-9])`, flags)
+}
+
+/**
+ * Métiers qualifiés, refusés seulement s'ils sont le poste proposé (intitulé) :
+ * une description peut citer un directeur ou une école d'ingénieurs.
+ */
+const QUALIFIED_JOB = wordsPattern([
+  "medecin", "chirurgien(?:ne)?", "kinesitherapeute", "infirmiere?", "pharmacien(?:ne)?",
+  "psychomotricien(?:ne)?", "puericulteur", "puericultrice",
+  "educat(?:eur|rice) (?:de )?jeunes enfants",
+  "directeur", "directrice", "program director", "cadre dirigeant",
+  "responsable juridique", "responsable flux", "cheff?e? de projet", "cheff?e? du service",
+  "data scientist", "product owner", "lead developer",
+  "architecte", "ingenieure?", "expert[- ]comptable",
+  "pontier", "electromecanicien(?:ne)?", "serrurier metallier",
+  "doctorant", "doctorante", "these",
+])
+
+/** Dans un intitulé, ces mots désignent le lieu ou le supérieur, pas le poste. */
+const WORKPLACE_CONTEXT = wordsPattern(
+  [
+    "(?:ecole|cabinet|institut|residence|formation)s? (?:d'|de |des |du )?[a-z]+",
+    "(?:rattachee?|aupres|assistante?) (?:au|aux|a la|du|de la|des|d'une?|de l') ?[a-z]+",
+  ],
+  "g"
+)
+
+const TRAINING_TITLE = wordsPattern([
+  "alternance", "alternante?", "apprentissage", "apprentie?", "contrat pro",
+])
+
+/** Formules qui portent sur le contrat ou le diplôme exigé, où qu'elles soient. */
+const EXCLUDED_ANYWHERE = wordsPattern([
+  "contrat d'apprentissage", "contrat d'alternance", "contrat en alternance", "poste en alternance",
+  "contrat de professionnalisation", "contrat pro",
+  "stage long", "stage de fin d'? ?etudes",
+  "brevet professionnel", "diplome d'etat",
+])
+
+const SUMMER_JOB = wordsPattern([
+  "jobs? d'ete", "jobs? ete", "emplois? d'ete", "emplois? ete", "saison d'ete", "saison estivale",
+  "cet ete", "pour l'ete", "periode estivale", "vacances d'ete", "vacances scolaires",
+])
 
 /**
  * Signaux forts : mentions explicites étudiants OU métiers typiquement
  * accessibles sans qualification (vendeur, serveur, caissier, livreur…).
  * La présence d'au moins UN de ces termes dans le titre/description
- * est requise pour qu'une offre soit retenue.
+ * est requise pour qu'une offre hors temps partiel ou saisonnier soit retenue.
  */
-const STRONG_SIGNAL_KW = [
+const STRONG_SIGNAL = wordsPattern([
   // Mentions explicites
-  "etudiant", "etudiants", "job etudiant", "emploi etudiant",
-  "week-end", "weekend", "le week-end", "les week-ends",
-  "soir", "soiree", "en soiree", "travail le soir",
-  "extra", "vacataire",
-  "baby-sitting", "baby sitter", "babysitter", "babysitting",
-  "soutien scolaire", "cours particulier",
-  "job d'ete", "job ete", "emploi ete", "emploi d'ete",
+  "etudiante?", "week-end", "weekend", "soir", "soiree", "extra", "vacataire",
+  "baby-?sitting", "baby[- ]?sitter", "soutien scolaire", "cours particulier",
+  "jobs? (?:d')?ete", "emplois? (?:d')?ete",
   // Métiers accessibles aux étudiants sans qualification spécifique
-  "vendeur", "vendeuse",
-  "serveur", "serveuse",
-  "caissier", "caissiere",
-  "hote de caisse", "hotesse de caisse", "hote d'accueil", "hotesse d'accueil",
-  "preparateur de commandes", "preparateur commandes",
-  "employe de rayon", "employe commercial", "mise en rayon",
-  "agent d'accueil", "agent accueil", "accueil",
-  "livreur", "livreuse",
-  "manutentionnaire",
-  "agent de nettoyage", "nettoyage", "agent d'entretien",
-  "plongeur", "plonge",
-  "animateur", "animatrice",
-  "surveillant de baignade", "surveillant",
-  "barman", "barmaid", "bartender",
-  "commis de cuisine", "commis de salle", "aide cuisine",
-  "equipier", "equipiere",
-  "facteur", "distribution",
-  "chauffeur-livreur", "chauffeur livreur",
-  "inventoriste",
-]
+  "vendeur", "vendeuse", "serveur", "serveuse", "caissiere?",
+  "hote(?:sse)? de caisse", "hote(?:sse)? d'accueil",
+  "preparat(?:eur|rice) (?:de )?commandes", "employee? de rayon", "employee? commerciale?", "mise en rayon",
+  "agente? d'accueil", "agent accueil", "accueil", "livreur", "livreuse", "manutentionnaire",
+  "nettoyage", "agente? d'entretien", "plongeur", "plongeuse", "plonge",
+  "animateur", "animatrice", "surveillante?", "barman", "barmaid", "bartender",
+  "commis de cuisine", "commis de salle", "aide[- ]cuisine", "equipiere?",
+  "facteur", "factrice", "distribution", "inventoriste",
+])
+
+const POSITIVE_WORDS = wordsPattern(
+  [
+    "etudiante?", "temps partiel", "week-end", "weekend", "soir", "soiree",
+    "vendeur", "vendeuse", "serveur", "serveuse", "caisse", "hote", "hotesse",
+    "baby-?sitting", "baby[- ]?sitter", "soutien scolaire", "preparat(?:eur|rice)", "accueil",
+    "extra", "vacataire", "livreur", "livreuse", "manutentionnaire", "agente? d'entretien",
+    "nettoyage", "plonge", "plongeur", "plongeuse", "teleconseiller", "teleconseillere",
+    "enqueteur", "enquetrice", "animateur", "animatrice", "surveillante?",
+  ],
+  "g"
+)
+
+/** À partir de cette durée exigée, l'offre ne s'adresse pas à un étudiant. */
+const MAX_EXPERIENCE_YEARS = 3
+
+/** Années d'expérience demandées, d'après le champ dédié puis la description. */
+function requiredExperienceYears(offer: FranceTravailOffreRaw, text: string): number {
+  if (offer.experienceExige === "D") return 0
+  const structured = normalizeText(offer.experienceLibelle ?? "").match(/(\d+)\s*an/)
+  if (structured) return offer.experienceExige === "S" ? 0 : Number(structured[1])
+
+  // « forte de ses 20 ans d'expérience » décrit l'entreprise, pas le candidat.
+  const found = [
+    ...text.matchAll(/(?<!\b(?:ses|nos|notre|leurs?|avons|forte?s? de|depuis) (?:plus de )?)\b(\d{1,2}) ?an(?:nee)?s? (?:minimum )?d'experience/g),
+    ...text.matchAll(/experience (?:professionnelle |exigee |requise |significative )?(?:minimum |minimale )?(?:de |d'au moins )(\d{1,2}) ?an/g),
+  ]
+  return Math.max(0, ...found.map((m) => Number(m[1])))
+}
+
+const EXCLUDED = -100
 
 /** Score "job étudiant" d'une offre brute. Score négatif = à exclure. */
 export function studentFriendlyScore(offer: FranceTravailOffreRaw): number {
-  const titleAndDesc = normalizeText(
-    [offer.intitule ?? "", offer.description ?? ""].join(" ")
-  )
-  const fullText = normalizeText(
-    [
-      offer.intitule ?? "",
-      offer.description ?? "",
-      offer.typeContratLibelle ?? "",
-      offer.dureeTravailLibelleConverti ?? "",
-      offer.dureeTravailLibelle ?? "",
-      offer.qualificationLibelle ?? "",
-      offer.appellationlibelle ?? "",
-    ].join(" ")
-  )
+  const title = normalizeText([offer.intitule, offer.appellationlibelle].filter(Boolean).join(" / "))
+  const text = normalizeText([offer.intitule, offer.description].filter(Boolean).join(" "))
+  const contract = (offer.typeContrat ?? "").toUpperCase()
+  const contractLabel = normalizeText(offer.typeContratLibelle ?? "")
+  const workTime = normalizeText(offer.dureeTravailLibelleConverti ?? "")
+  const qualification = normalizeText(offer.qualificationLibelle ?? "")
 
   // ── Exclusions immédiates ─────────────────────────────────────────────────
 
-  // Mots-clés négatifs (professions réglementées, alternance, etc.)
-  for (const kw of NEGATIVE_KW) {
-    if (fullText.includes(normalizeText(kw))) return -100
-  }
+  if (offer.alternance) return EXCLUDED
+  if (TRAINING_TITLE.test(title) || TRAINING_TITLE.test(contractLabel)) return EXCLUDED
+  if (QUALIFIED_JOB.test(title.replace(WORKPLACE_CONTEXT, " "))) return EXCLUDED
+  if (qualification === "cadre" || EXCLUDED_ANYWHERE.test(text)) return EXCLUDED
+  if (requiredExperienceYears(offer, text) >= MAX_EXPERIENCE_YEARS) return EXCLUDED
 
-  // Tout contrat à temps plein → exclu (étudiant ne peut pas travailler à temps plein)
-  const isTempsPlein = normalizeText(offer.dureeTravailLibelleConverti ?? "").includes("plein")
-  if (isTempsPlein) return -100
+  // Un temps plein n'est compatible avec les études que l'été ou en saison.
+  const isSeasonal = contract === "SAI"
+  const isSummerJob = contract !== "CDI" && SUMMER_JOB.test(text)
+  if (workTime.includes("plein") && !isSeasonal && !isSummerJob) return EXCLUDED
 
   // ── Signal obligatoire : au moins UN critère fort ──────────────────────────
-  // Sans signal fort, on n'affiche pas l'offre même si le score est positif.
-  // Critères forts :
-  //   1. Explicitement "Temps partiel"
-  //   2. Mention explicite d'un mot-clé étudiant dans le titre/description
-  //   3. Contrat saisonnier (SAI) — compatible avec les vacances étudiant
-  const isTempsPartiel = normalizeText(offer.dureeTravailLibelleConverti ?? "").includes("partiel")
-  const hasExplicitStudentKw = STRONG_SIGNAL_KW.some((kw: string) =>
-    titleAndDesc.includes(normalizeText(kw))
-  )
-  const isSaisonnier = (offer.typeContrat ?? "").toUpperCase() === "SAI"
 
-  if (!isTempsPartiel && !hasExplicitStudentKw && !isSaisonnier) return -100
+  const isPartTime = workTime.includes("partiel")
+  const hasStudentSignal = STRONG_SIGNAL.test(text)
+  if (!isPartTime && !hasStudentSignal && !isSeasonal && !isSummerJob) return EXCLUDED
 
-  // ── Scoring ───────────────────────────────────────────────────────────────
+  // ── Score ─────────────────────────────────────────────────────────────────
 
-  let score = 0
-
-  // Mots-clés positifs généraux
-  for (const kw of POSITIVE_KW) {
-    if (fullText.includes(normalizeText(kw))) score += 1
-  }
-
-  // Bonus forts
-  if (isTempsPartiel) score += 4
-  if (hasExplicitStudentKw) score += 3
-  if (isSaisonnier) score += 3
-
-  // Bonus type de contrat court
-  const contrat = (offer.typeContrat ?? "").toUpperCase()
-  if (contrat === "CDD" || contrat === "MIS") score += 2
-
-  // Bonus qualification faible (poste accessible sans expérience)
-  const quali = normalizeText(offer.qualificationLibelle ?? "")
-  if (quali.includes("non qualifie") || quali.includes("employe")) score += 1
-
+  let score = new Set(`${title} ${text} ${workTime}`.match(POSITIVE_WORDS) ?? []).size
+  if (isPartTime) score += 4
+  if (hasStudentSignal) score += 3
+  if (isSeasonal || isSummerJob) score += 3
+  if (contract === "CDD" || contract === "MIS") score += 2
+  if (qualification.includes("non qualifie") || qualification.includes("employe")) score += 1
   return score
 }
 
@@ -274,8 +238,8 @@ export function isStudentJob(offer: FranceTravailOffreRaw): boolean {
 
 function extractCity(lieuTravail?: FtLieuTravail): string {
   if (!lieuTravail?.libelle) return ""
-  // Le libellé France Travail est souvent "75001 Paris" → on supprime le code postal
-  return lieuTravail.libelle.replace(/^\d{5}\s*/, "").trim()
+  // "75001 Paris" ou "69 - Lyon" → on garde la commune
+  return lieuTravail.libelle.replace(/^(?:\d{2,5}|2[AB])\s*(?:-\s*)?/, "").trim()
 }
 
 /** Supprime les balises HTML d'une chaîne */
@@ -297,11 +261,6 @@ function stripHtml(html: string): string {
 
 function normalizeOffer(raw: FranceTravailOffreRaw): StudentJob {
   const score = studentFriendlyScore(raw)
-  const postalCode =
-    raw.lieuTravail?.codePostal ??
-    (raw.lieuTravail?.commune?.length === 5 ? raw.lieuTravail.commune : "") ??
-    ""
-
   const cleanDescription = stripHtml(raw.description ?? "")
 
   return {
@@ -309,7 +268,7 @@ function normalizeOffer(raw: FranceTravailOffreRaw): StudentJob {
     title: raw.intitule,
     company: raw.entreprise?.nom ?? "Employeur non renseigné",
     city: extractCity(raw.lieuTravail),
-    postalCode,
+    postalCode: raw.lieuTravail?.codePostal ?? "",
     contractType: raw.typeContratLibelle ?? raw.typeContrat ?? "",
     workTime: raw.dureeTravailLibelleConverti ?? raw.dureeTravailLibelle ?? "",
     salary: raw.salaire?.libelle ?? null,
@@ -319,62 +278,83 @@ function normalizeOffer(raw: FranceTravailOffreRaw): StudentJob {
     sourceUrl:
       raw.origineOffre?.urlOrigine ??
       `https://candidat.francetravail.fr/offres/recherche/detail/${raw.id}`,
-    publishedAt: raw.dateCreation ?? new Date().toISOString(),
+    publishedAt: raw.dateCreation ?? "",
     isStudentFriendly: score >= 0,
     studentFriendlyScore: score,
   }
 }
 
-// ─── Token OAuth2 ──────────────────────────────────────────────────────────────
+// ─── Jeton OAuth2 ─────────────────────────────────────────────────────────────
 
 const FT_TOKEN_CACHE_KEY = "ft_oauth2_token"
 
+/** Part de la durée de vie réelle pendant laquelle le jeton est réutilisé. */
+const TOKEN_LIFETIME_RATIO = 0.9
+
 interface FtTokenResponse {
-  access_token: string
-  expires_in: number
+  access_token?: string
+  expires_in?: number
+}
+
+/** Clé absente, ou exemple de .env.example recopié sans être rempli. */
+function readCredential(name: string): string | null {
+  const value = process.env[name]?.trim()
+  return value && !/X{8}/.test(value) ? value : null
 }
 
 async function fetchToken(): Promise<string> {
   const cached = cacheGet<string>(FT_TOKEN_CACHE_KEY)
   if (cached) return cached
 
-  const clientId = process.env.FRANCE_TRAVAIL_CLIENT_ID
-  const clientSecret = process.env.FRANCE_TRAVAIL_CLIENT_SECRET
-
-  if (!clientId || !clientSecret) {
-    throw new Error(
-      "TODO: FRANCE_TRAVAIL_CLIENT_ID et FRANCE_TRAVAIL_CLIENT_SECRET non configurés. " +
-        "Créez une application sur https://francetravail.io/data/api/offresemploi " +
-        "et ajoutez ces variables dans welhome-frontend/.env.local"
-    )
-  }
-
-  const body = new URLSearchParams({
-    grant_type: "client_credentials",
-    client_id: clientId,
-    client_secret: clientSecret,
-    scope: "api_offresdemploiv2 o2dsoffre",
-  })
+  const clientId = readCredential("FRANCE_TRAVAIL_CLIENT_ID")
+  const clientSecret = readCredential("FRANCE_TRAVAIL_CLIENT_SECRET")
+  if (!clientId || !clientSecret) throw new MissingCredentialsError()
 
   const res = await fetch(FT_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: clientId,
+      client_secret: clientSecret,
+      scope: "api_offresdemploiv2 o2dsoffre",
+    }).toString(),
+    signal: AbortSignal.timeout(FT_TIMEOUT_MS),
   })
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "")
-    throw new Error(`France Travail OAuth2 erreur ${res.status}: ${text}`)
-  }
+  if (!res.ok) throw await upstreamError("OAuth2", res)
 
   const data = (await res.json()) as FtTokenResponse
-  // Marge de 5 min avant expiration réelle
-  const ttl = Math.max((data.expires_in - 300) * 1_000, TTL.FT_TOKEN)
-  cacheSet(FT_TOKEN_CACHE_KEY, data.access_token, ttl)
+  if (!data.access_token) throw new Error("France Travail OAuth2 : réponse sans jeton")
+  cacheSet(FT_TOKEN_CACHE_KEY, data.access_token, (data.expires_in ?? 0) * 1_000 * TOKEN_LIFETIME_RATIO)
   return data.access_token
 }
 
+async function upstreamError(step: string, res: Response): Promise<Error> {
+  const text = await res.text().catch(() => "")
+  return new Error(`France Travail ${step} erreur ${res.status}: ${text.slice(0, 300)}`)
+}
+
 // ─── Appel API offres ──────────────────────────────────────────────────────────
+
+/** Département d'un code INSEE : 69123 → 69, 97411 → 974, 2A004 → 2A. */
+function departmentFromInsee(codeInsee: string): string {
+  return codeInsee.startsWith("97") ? codeInsee.slice(0, 3) : codeInsee.slice(0, 2).toUpperCase()
+}
+
+/** Les offres sont cherchées par département : les communes voisines partagent le cache. */
+function jobsCacheKey(cityName: string, codeInsee?: string): string {
+  return codeInsee
+    ? `ft_jobs_dep_${departmentFromInsee(codeInsee)}`
+    : `ft_jobs_city_${cityName.toLowerCase().trim()}`
+}
+
+async function searchOffers(params: URLSearchParams): Promise<Response> {
+  const token = await fetchToken()
+  return fetch(`${FT_JOBS_URL}?${params}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    signal: AbortSignal.timeout(FT_TIMEOUT_MS),
+  })
+}
 
 /**
  * Récupère les offres d'emploi étudiantes pour une ville.
@@ -385,22 +365,9 @@ export async function fetchStudentJobsByCity(
   cityName: string,
   codeInsee?: string
 ): Promise<StudentJob[]> {
-  const key = `ft_jobs_${(codeInsee ?? cityName).toLowerCase().trim()}`
-
+  const key = jobsCacheKey(cityName, codeInsee)
   const cached = cacheGet<StudentJob[]>(key)
   if (cached) return cached
-
-  const token = await fetchToken()
-
-  // Déduire le code département depuis le code INSEE (2 premiers chiffres)
-  // France Travail accepte le paramètre `departement` de façon fiable,
-  // contrairement à `commune` qui nécessite leur référentiel interne.
-  let departement: string | null = null
-  if (codeInsee && codeInsee.length >= 2) {
-    const raw = codeInsee.slice(0, 2)
-    // DOM-TOM : 971-976 → code département sur 3 chiffres
-    departement = /^9[6-9]/.test(codeInsee.slice(0, 3)) ? codeInsee.slice(0, 3) : raw
-  }
 
   const params = new URLSearchParams({
     range: "0-149", // max 150 résultats par appel
@@ -408,45 +375,27 @@ export async function fetchStudentJobsByCity(
     // Exclure CA (apprentissage) et PR (professionnalisation) au niveau API
     typeContrat: "CDD,CDI,SAI,MIS,CCE,FRA",
   })
+  // `departement` est fiable, contrairement à `commune` qui suit leur référentiel interne.
+  if (codeInsee) params.set("departement", departmentFromInsee(codeInsee))
+  else params.set("motsCles", cityName)
 
-  if (departement) {
-    params.set("departement", departement)
-  } else {
-    params.set("motsCles", cityName)
+  let res = await searchOffers(params)
+  if (res.status === 401) {
+    // Jeton révoqué avant son expiration : un seul renouvellement.
+    cacheDelete(FT_TOKEN_CACHE_KEY)
+    res = await searchOffers(params)
   }
-
-  const res = await fetch(`${FT_JOBS_URL}?${params.toString()}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/json",
-    },
-  })
+  if (!res.ok) throw await upstreamError("offres", res)
 
   // 204 = aucun résultat (normal)
-  if (res.status === 204) {
-    cacheSet(key, [], TTL.JOBS)
-    return []
-  }
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "")
-    throw new Error(`France Travail offres erreur ${res.status}: ${text}`)
-  }
-
-  const data = (await res.json()) as FtSearchResponse
-  const rawOffers = data.resultats ?? []
-
+  const rawOffers = res.status === 204 ? [] : (((await res.json()) as FtSearchResponse).resultats ?? [])
   const jobs = rawOffers
     .map(normalizeOffer)
     .filter((j) => j.isStudentFriendly)
-    .sort((a, b) => {
-      // 1. Score décroissant
-      if (b.studentFriendlyScore !== a.studentFriendlyScore) {
-        return b.studentFriendlyScore - a.studentFriendlyScore
-      }
-      // 2. Fraîcheur
-      return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-    })
+    .sort(
+      (a, b) =>
+        b.studentFriendlyScore - a.studentFriendlyScore || b.publishedAt.localeCompare(a.publishedAt)
+    )
 
   cacheSet(key, jobs, TTL.JOBS)
   return jobs
@@ -454,6 +403,5 @@ export async function fetchStudentJobsByCity(
 
 /** Indique si le résultat pour cette ville est déjà en cache (pour meta.cached). */
 export function isJobsCached(cityName: string, codeInsee?: string): boolean {
-  const key = `ft_jobs_${(codeInsee ?? cityName).toLowerCase().trim()}`
-  return cacheHas(key)
+  return cacheHas(jobsCacheKey(cityName, codeInsee))
 }

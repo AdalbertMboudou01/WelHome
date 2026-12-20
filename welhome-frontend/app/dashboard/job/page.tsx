@@ -1,10 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import useSWR from "swr"
 import { PageHeader } from "@/components/page-header"
 import { GridSkeleton } from "@/components/loading-skeleton"
 import { EmptyState } from "@/components/empty-state"
+import { ErrorState } from "@/components/error-state"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -17,8 +17,10 @@ import {
   RefreshCw,
 } from "lucide-react"
 import Link from "next/link"
-import { fetchers } from "@/lib/api"
 import type { StudentJob } from "@/lib/types"
+import { OfficialLink } from "../logement/official-link"
+import { useStudentJobs } from "./use-student-jobs"
+import { WorkHoursNotice } from "./work-hours-notice"
 
 // ─── Liens utiles ────────────────────────────────────────────────────────────
 
@@ -55,9 +57,9 @@ const USEFUL_LINKS = [
   },
   {
     name: "LinkedIn Jobs",
-    href: "https://www.linkedin.com/jobs/search/?f_WT=2&keywords=temps%20partiel",
+    href: "https://www.linkedin.com/jobs/search/?keywords=%C3%A9tudiant&location=France&f_JT=P",
     emoji: "💼",
-    description: "Réseau professionnel avec des milliers d'offres locales",
+    description: "Offres à temps partiel en France, sur le réseau professionnel",
   },
   {
     name: "Adzuna",
@@ -88,7 +90,7 @@ function matchesFilter(job: StudentJob, filter: string): boolean {
   const ct = job.contractType.toLowerCase()
   const wt = job.workTime.toLowerCase()
   if (filter === "partiel")    return wt.includes("partiel")
-  if (filter === "cdd")        return ct.includes("déterminée") || ct.includes("cdd")
+  if (filter === "cdd")        return /(^|\s)déterminée|cdd/.test(ct)
   if (filter === "interim")    return ct.includes("intérim") || ct.includes("interim") || ct.includes("mission")
   if (filter === "saisonnier") return ct.includes("saisonnier") || ct.includes("saison")
   return true
@@ -99,24 +101,10 @@ function matchesFilter(job: StudentJob, filter: string): boolean {
 export default function JobPage() {
   const [activeFilter, setActiveFilter] = useState("all")
 
-  // Profil utilisateur → ville
-  const { data: currentUser } = useSWR("current-user", fetchers.currentUser)
-  const userCity     = currentUser?.ville?.nom
-  const userCodeInsee = currentUser?.ville?.codeInsee
+  const { city, jobs, missingCity, isLoading, isRefreshing, errorMessage, refresh } = useStudentJobs()
 
-  // Offres France Travail
-  const {
-    data: externalData,
-    isLoading,
-    mutate,
-  } = useSWR(
-    userCity ? `external-jobs-${userCity}` : null,
-    () => fetchers.externalJobs(userCity!, userCodeInsee)
-  )
-
-  const allJobs: StudentJob[] = externalData?.jobs ?? []
-  const externalError         = externalData?.meta?.error
-  const filtered              = allJobs.filter(j => matchesFilter(j, activeFilter))
+  const allJobs: StudentJob[] = jobs ?? []
+  const filtered = allJobs.filter(j => matchesFilter(j, activeFilter))
 
   // Comptes par filtre (pour badges)
   const counts = Object.fromEntries(
@@ -127,7 +115,7 @@ export default function JobPage() {
     <div className="min-h-screen">
       <PageHeader
         title="Jobs étudiants"
-        description="Offres temps partiel compatibles avec vos études"
+        description="Offres à temps partiel, de saison ou d'été, compatibles avec vos études"
       />
 
       <div className="p-4 lg:p-8 space-y-6">
@@ -143,11 +131,9 @@ export default function JobPage() {
                 <h3 className="text-sm font-medium text-foreground">
                   Temps de travail autorisé
                 </h3>
-                <p className="text-sm text-muted-foreground mt-1">
-                  En tant qu&apos;étudiant étranger, vous pouvez travailler jusqu&apos;à{" "}
-                  <span className="font-medium text-foreground">964 heures / an</span>{" "}
-                  (≈ 20 h/semaine). Vérifiez que votre titre de séjour vous y autorise.
-                </p>
+                <div className="mt-1">
+                  <WorkHoursNotice />
+                </div>
               </div>
             </div>
           </CardContent>
@@ -158,28 +144,32 @@ export default function JobPage() {
           <div>
             <h2 className="text-base font-medium text-foreground">
               Offres en direct
-              {userCity && (
+              {city && (
                 <span className="text-sm font-normal text-muted-foreground ml-2">
-                  — département {userCity}
+                  — {city} et son département
                 </span>
               )}
             </h2>
             {!isLoading && allJobs.length > 0 && (
               <p className="text-xs text-muted-foreground mt-0.5">
-                {allJobs.length} offre{allJobs.length > 1 ? "s" : ""} étudiantes trouvées
+                {allJobs.length} offre{allJobs.length > 1 ? "s" : ""} pour étudiants
               </p>
             )}
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Source : France Travail</span>
-            {!isLoading && (
-              <button
-                onClick={() => mutate()}
-                className="text-muted-foreground hover:text-foreground transition-colors"
+            {jobs && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-12 text-muted-foreground"
+                onClick={() => refresh()}
+                disabled={isRefreshing}
+                aria-label="Actualiser les offres"
                 title="Actualiser"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-              </button>
+                <RefreshCw className={isRefreshing ? "animate-spin" : undefined} />
+              </Button>
             )}
           </div>
         </div>
@@ -193,7 +183,8 @@ export default function JobPage() {
                 variant={activeFilter === f.id ? "default" : "outline"}
                 size="sm"
                 onClick={() => setActiveFilter(f.id)}
-                className="shrink-0 gap-1.5"
+                aria-pressed={activeFilter === f.id}
+                className="shrink-0 gap-1.5 h-12"
               >
                 {f.label}
                 {counts[f.id] > 0 && counts[f.id] !== allJobs.length && (
@@ -210,28 +201,30 @@ export default function JobPage() {
           </div>
         )}
 
+        {/* ── Panne pendant une actualisation : on garde la dernière liste ── */}
+        {errorMessage && jobs && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Actualisation impossible : la liste affichée peut être ancienne.
+          </p>
+        )}
+
         {/* ── Contenu principal ── */}
-        {!userCity ? (
-          <GridSkeleton count={6} />
+        {missingCity ? (
+          <EmptyState
+            icon={<Briefcase className="w-6 h-6" />}
+            title="Ville non renseignée"
+            description="Votre compte n'indique pas de ville : WelHome ne peut pas chercher d'offres."
+          />
         ) : isLoading ? (
           <GridSkeleton count={6} />
-        ) : externalError ? (
-          <Card className="border border-amber-100 dark:border-border bg-amber-50/30 dark:bg-muted/50">
-            <CardContent className="p-4 text-sm text-muted-foreground">
-              {externalError.includes("TODO") ? (
-                <>
-                  <span className="font-medium text-foreground">Clé API manquante.</span>{" "}
-                  Configurez{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">FRANCE_TRAVAIL_CLIENT_ID</code>{" "}
-                  et{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">FRANCE_TRAVAIL_CLIENT_SECRET</code>{" "}
-                  dans <code className="text-xs bg-muted px-1 py-0.5 rounded">.env.local</code>.
-                </>
-              ) : (
-                "Les offres France Travail sont temporairement indisponibles."
-              )}
-            </CardContent>
-          </Card>
+        ) : !jobs ? (
+          <div role="alert">
+            <ErrorState
+              title="Offres indisponibles"
+              description={errorMessage ?? undefined}
+              onRetry={() => refresh()}
+            />
+          </div>
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={<Briefcase className="w-6 h-6" />}
@@ -239,7 +232,7 @@ export default function JobPage() {
             description={
               activeFilter !== "all"
                 ? "Essayez un autre filtre ou consultez toutes les offres."
-                : `Aucune offre étudiant active sur France Travail pour ${userCity} en ce moment.`
+                : `France Travail ne propose aucune offre pour étudiants autour de ${city} en ce moment.`
             }
             action={
               activeFilter !== "all"
@@ -311,10 +304,14 @@ export default function JobPage() {
             </Card>
             <Card className="border border-border">
               <CardContent className="p-4">
-                <h3 className="text-sm font-medium text-foreground">Documents obligatoires</h3>
+                <h3 className="text-sm font-medium text-foreground">Avant l&apos;embauche</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Titre de séjour étudiant, passeport, RIB et numéro de sécurité
-                  sociale sont demandés à l&apos;embauche.
+                  Si vous n&apos;êtes pas européen, donnez votre titre de séjour à
+                  l&apos;employeur assez tôt : il doit faire une déclaration à la préfecture au
+                  moins 2 jours ouvrables avant votre premier jour.{" "}
+                  <OfficialLink href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2713">
+                    Voir la règle officielle
+                  </OfficialLink>
                 </p>
               </CardContent>
             </Card>
@@ -322,8 +319,11 @@ export default function JobPage() {
               <CardContent className="p-4">
                 <h3 className="text-sm font-medium text-foreground">Limite annuelle</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Suivez vos heures : 964 h/an maximum. Au-delà, votre titre de
-                  séjour étudiant peut être remis en question.
+                  Notez vos heures. Un étudiant non européen qui dépasse la limite risque le
+                  retrait ou le non-renouvellement de son titre de séjour.{" "}
+                  <OfficialLink href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2713">
+                    Voir la règle officielle
+                  </OfficialLink>
                 </p>
               </CardContent>
             </Card>
