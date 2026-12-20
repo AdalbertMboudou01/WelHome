@@ -39,9 +39,6 @@ const nextConfig = {
       "@tailwindcss/postcss": path.join(__dirname, "node_modules/@tailwindcss/postcss"),
     },
   },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
     unoptimized: true,
   },
