@@ -1,11 +1,11 @@
 "use client"
 
 import { use } from "react"
-import useSWR from "swr"
 import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ErrorState } from "@/components/error-state"
 import { GridSkeleton } from "@/components/loading-skeleton"
 import {
   ArrowLeft,
@@ -15,8 +15,11 @@ import {
   Wifi,
   ShieldCheck,
 } from "lucide-react"
-import { fetchers } from "@/lib/api"
-import type { CrousHousing } from "@/lib/types"
+import { AplNotice } from "../../apl-notice"
+import { rentLabel } from "../../rent-label"
+import { useCrousHousing } from "../../use-crous-housing"
+
+const CROUS_BOOKING_URL = "https://trouverunlogement.lescrous.fr/"
 
 export default function CrousHousingDetailPage({
   params,
@@ -25,20 +28,11 @@ export default function CrousHousingDetailPage({
 }) {
   const { id } = use(params)
 
-  const { data: currentUser } = useSWR("current-user", fetchers.currentUser)
-  const userCity = currentUser?.ville?.nom
-
-  const { data: externalData, isLoading } = useSWR(
-    userCity ? `external-housing-${userCity}` : null,
-    () => fetchers.externalHousing(userCity!)
-  )
-
-  const housing: CrousHousing | undefined = externalData?.housing.find(
-    (h: CrousHousing) => h.id === id
-  )
+  const { housing: residences, isLoading, errorMessage, refresh } = useCrousHousing()
+  const housing = residences?.find((h) => h.id === id)
 
   // ── Chargement ───────────────────────────────────────────────────────────────
-  if (!userCity || isLoading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen p-4 lg:p-8">
         <GridSkeleton count={4} />
@@ -57,23 +51,30 @@ export default function CrousHousingDetailPage({
           <ArrowLeft className="w-4 h-4" />
           Retour aux logements
         </Link>
-        <Card className="border border-border">
-          <CardContent className="p-6 text-center text-muted-foreground text-sm">
-            Résidence introuvable ou données expirées.{" "}
-            <Link href="/dashboard/logement" className="underline hover:text-foreground">
-              Voir toutes les résidences
-            </Link>
-          </CardContent>
-        </Card>
+        {errorMessage && !residences ? (
+          <div role="alert">
+            <ErrorState
+              title="Résidence indisponible"
+              description={errorMessage}
+              onRetry={() => refresh()}
+            />
+          </div>
+        ) : (
+          <Card className="border border-border">
+            <CardContent className="p-6 text-center text-muted-foreground text-sm">
+              Résidence introuvable ou données expirées.{" "}
+              <Link href="/dashboard/logement" className="underline hover:text-foreground">
+                Voir toutes les résidences
+              </Link>
+            </CardContent>
+          </Card>
+        )}
       </div>
     )
   }
 
   // ── Détail ───────────────────────────────────────────────────────────────────
-  const rentLabel = housing.rentMin !== null
-    ? `À partir de ${housing.rentMin} €/mois`
-    : null
-
+  const rent = rentLabel(housing.rentMin)
   const hasWifi = housing.services?.toLowerCase().includes("wifi")
 
   return (
@@ -134,9 +135,9 @@ export default function CrousHousingDetailPage({
                 Wifi
               </Badge>
             )}
-            {rentLabel && (
+            {rent && (
               <Badge variant="outline" className="font-normal text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800">
-                {rentLabel}
+                {rent}
               </Badge>
             )}
           </div>
@@ -182,34 +183,32 @@ export default function CrousHousingDetailPage({
 
         {/* Rappel APL */}
         <Card className="border border-amber-100 dark:border-border bg-amber-50/30 dark:bg-muted/50">
-          <CardContent className="p-4 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground flex items-center gap-1.5 mb-1">
+          <CardContent className="p-4">
+            <h2 className="text-sm font-medium text-foreground flex items-center gap-1.5 mb-1">
               <ShieldCheck className="w-4 h-4 text-amber-500" />
               Aide au logement (APL)
-            </span>
-            Les résidences CROUS sont éligibles aux APL de la CAF. Faites votre
-            demande sur{" "}
-            <a
-              href="https://www.caf.fr"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline hover:text-foreground"
-            >
-              caf.fr
-            </a>{" "}
-            dès la signature du contrat.
+            </h2>
+            <AplNotice />
           </CardContent>
         </Card>
 
         {/* Boutons */}
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
-          <Button asChild className="flex-1 gap-2">
-            <a href={housing.officialUrl} target="_blank" rel="noopener noreferrer">
-              Candidater sur Mon Logement Crous
+          <Button asChild className="sm:flex-1 gap-2 h-12">
+            <a href={CROUS_BOOKING_URL} target="_blank" rel="noopener noreferrer">
+              Chercher sur Mon Logement Crous
               <ExternalLink className="w-4 h-4" />
             </a>
           </Button>
-          <Button variant="outline" asChild>
+          {housing.crousUrl && (
+            <Button variant="outline" asChild className="gap-2 h-12">
+              <a href={housing.crousUrl} target="_blank" rel="noopener noreferrer">
+                Site du CROUS de la région
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            </Button>
+          )}
+          <Button variant="outline" asChild className="h-12">
             <Link href="/dashboard/logement">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Retour aux logements

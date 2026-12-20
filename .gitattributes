@@ -1,0 +1,2 @@
+# Les scripts shell doivent rester en LF, sinon bash échoue sous Linux et WSL.
+*.sh text eol=lf

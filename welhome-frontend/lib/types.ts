@@ -86,8 +86,8 @@ export interface CrousHousing {
   housingType: string
   accessibility: boolean
   source: "CROUS"
-  /** Lien vers Mon Logement Crous / dossier de candidature */
-  officialUrl: string
+  /** Site du CROUS régional de la résidence, si la source en donne un */
+  crousUrl: string | null
 }
 
 /** Métadonnées retournées par les routes /api/external/* */

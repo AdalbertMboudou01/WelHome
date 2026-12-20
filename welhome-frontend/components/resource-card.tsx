@@ -1,5 +1,4 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { ArrowRight, ExternalLink } from "lucide-react"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
@@ -39,7 +38,8 @@ export function ResourceCard({
   const iconColorClass = colorStyles[color]
   const content = (
     <Card className={cn(
-      "border border-border hover:border-primary/30 transition-all hover:shadow-sm group cursor-pointer",
+      "border border-border transition-all group",
+      href && "hover:border-primary/30 hover:shadow-sm cursor-pointer",
       className
     )}>
       {variant === "default" ? (

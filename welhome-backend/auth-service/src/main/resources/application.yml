@@ -5,7 +5,8 @@ spring:
     # Base dédiée : conteneur Docker welhome-db-auth (port hôte 15432 par défaut)
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:15432/welhome_auth}
     username: ${DATABASE_USERNAME:welhome}
-    password: ${DATABASE_PASSWORD:welhome_dev}
+    # Obligatoire avec PostgreSQL, aucun repli : contrôlé au démarrage par DatabasePasswordCheck
+    password: ${DATABASE_PASSWORD:}
     driver-class-name: ${DATABASE_DRIVER:org.postgresql.Driver}
   jpa:
     hibernate:

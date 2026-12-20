@@ -2,69 +2,61 @@
  * GET /api/external/jobs?city=Lyon&codeInsee=69123
  *
  * Proxy serveur vers l'API Offres d'emploi France Travail.
- * Credentials OAuth2 restent côté serveur (jamais exposés au navigateur).
+ * Les clés OAuth2 restent côté serveur (jamais exposées au navigateur).
  * Cache interne : 15 minutes.
  *
- * Réponse :
- * {
- *   city: string,
- *   jobs: StudentJob[],
- *   meta: { jobsCount, source, cached, error? }
- * }
+ * Réponse : { city, jobs: StudentJob[], meta: { jobsCount, source, cached, error? } }
+ * - 200 : résultat réel, liste vide comprise
+ * - 400 : ville ou code INSEE invalide
+ * - 502 : France Travail en panne
+ * - 503 : clé France Travail absente
+ * `meta.error` est destiné à l'étudiant ; le détail technique va dans les journaux.
  */
 
 import { type NextRequest, NextResponse } from "next/server"
-import { fetchStudentJobsByCity, isJobsCached } from "@/lib/france-travail"
+import {
+  MissingCredentialsError,
+  fetchStudentJobsByCity,
+  isJobsCached,
+} from "@/lib/france-travail"
+import type { ExternalJobsResponse } from "@/lib/types"
+import { logUpstreamError, readCityQuery } from "../shared"
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
-  const { searchParams } = request.nextUrl
-  const city = searchParams.get("city")?.trim()
-  const codeInsee = searchParams.get("codeInsee")?.trim() || undefined
+const SOURCE = "France Travail"
 
-  if (!city || city.length < 1) {
-    return NextResponse.json(
-      {
-        city: "",
-        jobs: [],
-        meta: {
-          jobsCount: 0,
-          source: "France Travail",
-          cached: false,
-          error: "Paramètre 'city' requis",
-        },
-      },
-      { status: 400 }
-    )
-  }
+function failure(status: number, error: string, city = "") {
+  return NextResponse.json<ExternalJobsResponse>(
+    { city, jobs: [], meta: { jobsCount: 0, source: SOURCE, cached: false, error } },
+    { status }
+  )
+}
 
-  const wasCached = isJobsCached(city, codeInsee)
+export async function GET(request: NextRequest): Promise<NextResponse<ExternalJobsResponse>> {
+  const query = readCityQuery(request)
+  if (!query.ok) return failure(400, query.error)
+  const { city, codeInsee } = query
 
+  const cached = isJobsCached(city, codeInsee)
   try {
     const jobs = await fetchStudentJobsByCity(city, codeInsee)
-
     return NextResponse.json({
       city,
       jobs,
-      meta: {
-        jobsCount: jobs.length,
-        source: "France Travail",
-        cached: wasCached,
-      },
+      meta: { jobsCount: jobs.length, source: SOURCE, cached },
     })
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Erreur inattendue"
-    console.error("[/api/external/jobs] Erreur France Travail:", message)
-
-    // On retourne toujours un format stable (jamais de 500 brut vers le frontend)
-    return NextResponse.json({
-      city,
-      jobs: [],
-      meta: {
-        jobsCount: 0,
-        source: "France Travail",
-        cached: false,
-        error: message,
-      },
-    })
+    logUpstreamError("/api/external/jobs", err)
+    if (err instanceof MissingCredentialsError) {
+      return failure(
+        503,
+        "Les offres en direct ne sont pas encore disponibles sur WelHome. En attendant, cherchez sur le site de France Travail ou sur d'autres plateformes d'emploi.",
+        city
+      )
+    }
+    return failure(
+      502,
+      "France Travail ne répond pas pour le moment. Réessayez dans quelques minutes.",
+      city
+    )
   }
 }

@@ -1,7 +1,10 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useEffect, useMemo } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
+import useSWR from "swr"
+import { EmergencyNumbers } from "@/components/emergency-numbers"
 import { PageHeader } from "@/components/page-header"
 import { ResourceCard } from "@/components/resource-card"
 import { GridSkeleton } from "@/components/loading-skeleton"
@@ -21,7 +24,8 @@ import {
   Filter,
   BookOpen,
 } from "lucide-react"
-import { apiFetch, handleUnauthorized } from "@/lib/api"
+import { fetchers, isSessionExpired } from "@/lib/api"
+import { withNext } from "@/lib/safe-redirect"
 import { mergeGuidesWithStatic } from "@/lib/sante-guide-static"
 
 type Category = "all" | "assurance" | "soins" | "urgence" | "demarches"
@@ -33,16 +37,6 @@ const categories = [
   { id: "urgence" as const, label: "Urgence" },
   { id: "demarches" as const, label: "Démarches" },
 ]
-
-type SanteGuide = {
-  id: number
-  title: string
-  summary: string | null
-  sourceName: string
-  sourceUrl: string
-  category: string
-  slug?: string | null
-}
 
 function santeCategoryToFilter(cat: string): Category {
   const u = cat.toUpperCase()
@@ -77,61 +71,28 @@ function iconForSanteCategory(cat: string) {
 
 export default function SantePage() {
   const router = useRouter()
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState(false)
-  const [guides, setGuides] = useState<SanteGuide[]>([])
   const [activeCategory, setActiveCategory] = useState<Category>("all")
-
-  const load = useCallback(async () => {
-    setIsLoading(true)
-    setError(false)
-    try {
-      const res = await apiFetch("/api/sante/ressources")
-      if (handleUnauthorized(res)) {
-        router.replace(`/login?next=${encodeURIComponent("/dashboard/sante")}`)
-        return
-      }
-      if (!res.ok) {
-        setError(true)
-        return
-      }
-      const data = (await res.json()) as SanteGuide[]
-      setGuides(Array.isArray(data) ? data : [])
-    } catch {
-      setError(true)
-    } finally {
-      setIsLoading(false)
-    }
-  }, [router])
+  const { data: guides, error, isLoading, mutate } = useSWR("sante-guides", fetchers.santeGuides)
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (isSessionExpired(error)) router.replace(withNext("/login", "/dashboard/sante"))
+  }, [error, router])
 
-  /** API seule n’a souvent pas de lignes « soins » / « urgence » ; on complète avec les guides statiques WelHome. */
-  const guidesMerged = useMemo(() => mergeGuidesWithStatic(guides), [guides])
+  /** Les guides WelHome sont dans le code : ils restent consultables si le service santé est en panne. */
+  const guidesMerged = useMemo(() => mergeGuidesWithStatic(guides ?? []), [guides])
 
   const filteredResources = useMemo(() => {
     if (activeCategory === "all") return guidesMerged
     return guidesMerged.filter((g) => santeCategoryToFilter(g.category) === activeCategory)
   }, [guidesMerged, activeCategory])
 
-  if (error) {
-    return (
-      <div className="min-h-screen">
-        <PageHeader title="Santé" description="Ressources et démarches santé" />
-        <div className="p-4 lg:p-8">
-          <ErrorState onRetry={load} />
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="min-h-screen">
       <PageHeader title="Santé" description="Tout ce qu'il faut savoir pour accéder aux soins en France" />
 
       <div className="p-4 lg:p-8 space-y-6">
+        <EmergencyNumbers />
+
         <Card className="border border-blue-100 dark:border-border bg-blue-50/30 dark:bg-muted/50">
           <CardContent className="p-4">
             <div className="flex items-start gap-3">
@@ -139,32 +100,49 @@ export default function SantePage() {
                 <Heart className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-medium text-foreground">Priorité : la Sécurité sociale</h3>
+                <h2 className="text-sm font-medium text-foreground">Priorité : la Sécurité sociale</h2>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Votre première démarche santé en France est de vous inscrire à la Sécurité sociale. Sans elle,
-                  vos frais médicaux ne seront pas remboursés.
+                  Étudiant international ? Inscrivez-vous sur etudiant-etranger.ameli.fr pour que vos frais de
+                  santé soient pris en charge. Avec une carte européenne d&apos;assurance maladie (CEAM) valable
+                  toute l&apos;année universitaire, cette inscription n&apos;est pas nécessaire.
                 </p>
+                <Link
+                  href="/dashboard/sante/securite-sociale"
+                  className="inline-flex min-h-12 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Voir les étapes
+                </Link>
               </div>
             </div>
           </CardContent>
         </Card>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-2">
-          <Filter className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+          <Filter className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden />
           {categories.map((category) => (
             <Button
               key={category.id}
               variant={activeCategory === category.id ? "default" : "outline"}
-              size="sm"
+              aria-pressed={activeCategory === category.id}
               onClick={() => setActiveCategory(category.id)}
-              className="flex-shrink-0"
+              className="h-12 flex-shrink-0"
             >
               {category.label}
             </Button>
           ))}
         </div>
 
-        {isLoading ? (
+        {error && (
+          <div role="alert" className="rounded-lg border border-border">
+            <ErrorState
+              title="Certaines fiches sont indisponibles"
+              description="Les guides ci-dessous restent consultables. Réessayez pour afficher le reste."
+              onRetry={() => void mutate()}
+            />
+          </div>
+        )}
+
+        {isLoading && !error ? (
           <GridSkeleton count={6} />
         ) : filteredResources.length === 0 ? (
           <EmptyState
@@ -199,10 +177,11 @@ export default function SantePage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Card className="border border-border">
               <CardContent className="p-4">
-                <h3 className="text-sm font-medium text-foreground">Délai de carence</h3>
+                <h3 className="text-sm font-medium text-foreground">Délai de traitement</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Après votre inscription à la Sécurité sociale, comptez 2 à 4 semaines pour recevoir votre
-                  numéro et votre attestation.
+                  Vous recevez un numéro provisoire dès votre inscription à la Sécurité sociale. Le numéro
+                  définitif arrive après la validation de votre dossier : le délai varie. Suivez-le dans votre
+                  espace personnel.
                 </p>
               </CardContent>
             </Card>
@@ -210,8 +189,9 @@ export default function SantePage() {
               <CardContent className="p-4">
                 <h3 className="text-sm font-medium text-foreground">Tiers payant</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Avec la carte vitale et une mutuelle, vous n&apos;avancez souvent rien chez le médecin.
-                  Demandez le &quot;tiers payant&quot;.
+                  Il évite d&apos;avancer la part remboursée par l&apos;Assurance Maladie. Il est automatique avec
+                  la Complémentaire santé solidaire. Sinon, le médecin peut le proposer sans y être obligé :
+                  posez-lui la question.
                 </p>
               </CardContent>
             </Card>

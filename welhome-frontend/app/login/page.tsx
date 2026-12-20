@@ -9,13 +9,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FieldGroup, Field, FieldLabel, FieldError } from "@/components/ui/field"
 import { Home, Loader2 } from "lucide-react"
 import { setToken } from "@/lib/auth-storage"
-import { loginWithPassword, verifySession } from "@/lib/api"
+import { checkSession, loginWithPassword } from "@/lib/api"
+import { safeNextPath, withNext } from "@/lib/safe-redirect"
 
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const nextPath = searchParams.get("next")?.trim() || "/dashboard"
-  const nextQs = nextPath.startsWith("/") ? `?next=${encodeURIComponent(nextPath)}` : ""
+  const nextPath = safeNextPath(searchParams.get("next"))
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -27,10 +27,10 @@ function LoginForm() {
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const ok = await verifySession()
+      const session = await checkSession()
       if (cancelled) return
-      if (ok) {
-        router.replace(nextPath.startsWith("/") ? nextPath : "/dashboard")
+      if (session === "valid") {
+        router.replace(nextPath)
         return
       }
       setCheckingSession(false)
@@ -67,7 +67,7 @@ function LoginForm() {
         return
       }
       setToken(auth.accessToken)
-      router.replace(nextPath.startsWith("/") ? nextPath : "/dashboard")
+      router.replace(nextPath)
     } catch (err) {
       const message = err instanceof Error ? err.message : "Une erreur est survenue"
       setApiError(message)
@@ -144,17 +144,6 @@ function LoginForm() {
                 </Field>
               </FieldGroup>
 
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  className="text-sm text-muted-foreground cursor-not-allowed"
-                  disabled
-                  title="Non disponible pour le moment"
-                >
-                  Mot de passe oublié ?
-                </button>
-              </div>
-
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? (
                   <>
@@ -175,7 +164,7 @@ function LoginForm() {
 
         <p className="mt-4 text-center text-sm text-muted-foreground">
           Pas encore de compte ?{" "}
-          <Link href={`/register${nextQs}`} className="text-primary hover:underline font-medium">
+          <Link href={withNext("/register", nextPath)} className="text-primary hover:underline font-medium">
             Créer un compte
           </Link>
         </p>

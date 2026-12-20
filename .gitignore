@@ -35,3 +35,6 @@ logs/
 *.log
 .DS_Store
 Thumbs.db
+
+# ── Suivi interne du projet ───────────────────────────────────────────────────
+suivi/

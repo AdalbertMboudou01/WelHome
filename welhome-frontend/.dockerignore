@@ -1,0 +1,7 @@
+node_modules
+.next
+coverage
+# Aucun secret local dans l'image
+.env*
+Dockerfile
+.dockerignore

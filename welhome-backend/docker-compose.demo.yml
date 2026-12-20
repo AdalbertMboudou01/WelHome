@@ -1,0 +1,122 @@
+# WelHome — démo locale : site, auth, santé et leurs bases, tout en conteneurs.
+#
+# Démarrer (depuis la racine du dépôt) :
+#   docker compose -f welhome-backend/docker-compose.demo.yml up -d --build --wait
+# Sous Windows, si la construction échoue avec « failed to execute bake » : revenir dans le dossier en respectant
+# ses majuscules exactes (MyProjects, pas Myprojects).
+# Arrêter en gardant les données :
+#   docker compose -f welhome-backend/docker-compose.demo.yml down
+# Repartir de zéro (efface les comptes de la démo) : ajouter -v à « down », puis supprimer welhome-backend/.demo/.
+#
+# Le premier démarrage génère les secrets dans welhome-backend/.demo/.env, ignoré par Git. Ne pas supprimer ce
+# fichier seul : les bases gardent le mot de passe reçu à leur création.
+# Site : http://127.0.0.1:13000 (auth : 18085, santé : 18083). Les bases ne sont pas publiées.
+# Offres d'emploi : définir FRANCE_TRAVAIL_CLIENT_ID et FRANCE_TRAVAIL_CLIENT_SECRET avant de démarrer (facultatif ;
+# sans clé, la page Jobs affiche un message d'indisponibilité).
+# Projet, volumes et réseau sont propres à la démo : aucun mélange avec docker-compose.yml.
+
+name: welhome-demo
+
+services:
+  secrets:
+    image: postgres:16-alpine
+    network_mode: none
+    volumes:
+      - ./.demo:/secrets
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -eu
+        [ -s /secrets/.env ] && exit 0
+        umask 077
+        {
+          echo "DEMO_DB_PASSWORD=$$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          echo "JWT_SECRET=$$(head -c 48 /dev/urandom | base64 | tr -d '\n')"
+        } > /secrets/.env.tmp
+        chown 10001 /secrets/.env.tmp
+        mv /secrets/.env.tmp /secrets/.env
+
+  db_auth: &db
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_USER: welhome
+      POSTGRES_DB: welhome_auth
+    entrypoint: ["sh", "-c", ". /secrets/.env; export POSTGRES_PASSWORD=$$DEMO_DB_PASSWORD; exec docker-entrypoint.sh postgres"]
+    volumes:
+      - ./.demo:/secrets:ro
+      - db_auth_data:/var/lib/postgresql/data
+    healthcheck:
+      # -h 127.0.0.1 : ignore le serveur temporaire de l'initialisation, qui n'écoute pas en TCP.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U welhome -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  db_sante:
+    <<: *db
+    environment:
+      POSTGRES_USER: welhome
+      POSTGRES_DB: welhome_sante
+    volumes:
+      - ./.demo:/secrets:ro
+      - db_sante_data:/var/lib/postgresql/data
+
+  auth:
+    build: ./auth-service
+    restart: unless-stopped
+    depends_on:
+      db_auth:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://db_auth:5432/welhome_auth
+      DATABASE_USERNAME: welhome
+    entrypoint: ["sh", "-c", ". /secrets/.env; export JWT_SECRET DATABASE_PASSWORD=$$DEMO_DB_PASSWORD; exec java -jar app.jar"]
+    volumes:
+      - ./.demo:/secrets:ro
+    ports:
+      - "127.0.0.1:${WELHOME_DEMO_AUTH_PORT:-18085}:8085"
+
+  sante:
+    build: ./sante-service
+    restart: unless-stopped
+    depends_on:
+      db_sante:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - |
+        . /secrets/.env
+        export JWT_SECRET
+        export ConnectionStrings__DefaultConnection="Host=db_sante;Database=welhome_sante;Username=welhome;Password=$$DEMO_DB_PASSWORD"
+        exec dotnet sante-service.dll
+    volumes:
+      - ./.demo:/secrets:ro
+    ports:
+      - "127.0.0.1:${WELHOME_DEMO_SANTE_PORT:-18083}:8083"
+
+  frontend:
+    build:
+      context: ../welhome-frontend
+      args:
+        WELHOME_AUTH_URL: http://auth:8085
+        WELHOME_SANTE_URL: http://sante:8083
+    restart: unless-stopped
+    depends_on:
+      auth:
+        condition: service_healthy
+      sante:
+        condition: service_healthy
+    environment:
+      FRANCE_TRAVAIL_CLIENT_ID: ${FRANCE_TRAVAIL_CLIENT_ID:-}
+      FRANCE_TRAVAIL_CLIENT_SECRET: ${FRANCE_TRAVAIL_CLIENT_SECRET:-}
+    ports:
+      - "127.0.0.1:${WELHOME_DEMO_FRONTEND_PORT:-13000}:3000"
+
+volumes:
+  db_auth_data:
+  db_sante_data:
