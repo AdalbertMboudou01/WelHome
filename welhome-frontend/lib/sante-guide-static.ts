@@ -270,10 +270,10 @@ export const SANTE_GUIDES_STATIC: Record<string, SanteGuideStatic> = {
   },
   "centres-sante": {
     title: "Centres de santé",
-    description: "Des consultations sans avance de la part Sécurité sociale et sans dépassement d'honoraires.",
+    description: "Consulter un médecin dans un centre de santé, et les questions à poser sur les frais.",
     content: {
       introduction:
-        "Les centres de santé sont ouverts à tous. Ils doivent pratiquer le tiers payant, qui vous évite d'avancer la part remboursée par l'Assurance Maladie, et ne facturent pas de dépassement d'honoraires.",
+        "Des médecins exercent en centre de santé. Avant de prendre rendez-vous, demandez au centre ses tarifs et s'il pratique le tiers payant, qui vous évite d'avancer la part remboursée par l'Assurance Maladie.",
       steps: [
         {
           title: "Trouver un centre",
@@ -281,7 +281,7 @@ export const SANTE_GUIDES_STATIC: Record<string, SanteGuideStatic> = {
         },
         {
           title: "Prendre rendez-vous",
-          description: "Contactez le centre pour connaître ses spécialités, ses horaires et les délais.",
+          description: "Contactez le centre pour connaître ses spécialités, ses horaires, ses tarifs et les délais.",
         },
         {
           title: "Venir avec vos documents",
