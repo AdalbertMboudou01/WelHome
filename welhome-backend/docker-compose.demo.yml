@@ -1,4 +1,4 @@
-# WelHome — démo locale : auth, santé et leurs bases, tout en conteneurs.
+# WelHome — démo locale : site, auth, santé et leurs bases, tout en conteneurs.
 #
 # Démarrer (depuis la racine du dépôt) :
 #   docker compose -f welhome-backend/docker-compose.demo.yml up -d --build --wait
@@ -10,7 +10,9 @@
 #
 # Le premier démarrage génère les secrets dans welhome-backend/.demo/.env, ignoré par Git. Ne pas supprimer ce
 # fichier seul : les bases gardent le mot de passe reçu à leur création.
-# Adresses : auth http://127.0.0.1:18085, santé http://127.0.0.1:18083. Les bases ne sont pas publiées.
+# Site : http://127.0.0.1:13000 (auth : 18085, santé : 18083). Les bases ne sont pas publiées.
+# Offres d'emploi : définir FRANCE_TRAVAIL_CLIENT_ID et FRANCE_TRAVAIL_CLIENT_SECRET avant de démarrer (facultatif ;
+# sans clé, la page Jobs affiche un message d'indisponibilité).
 # Projet, volumes et réseau sont propres à la démo : aucun mélange avec docker-compose.yml.
 
 name: welhome-demo
@@ -96,6 +98,24 @@ services:
       - ./.demo:/secrets:ro
     ports:
       - "127.0.0.1:${WELHOME_DEMO_SANTE_PORT:-18083}:8083"
+
+  frontend:
+    build:
+      context: ../welhome-frontend
+      args:
+        WELHOME_AUTH_URL: http://auth:8085
+        WELHOME_SANTE_URL: http://sante:8083
+    restart: unless-stopped
+    depends_on:
+      auth:
+        condition: service_healthy
+      sante:
+        condition: service_healthy
+    environment:
+      FRANCE_TRAVAIL_CLIENT_ID: ${FRANCE_TRAVAIL_CLIENT_ID:-}
+      FRANCE_TRAVAIL_CLIENT_SECRET: ${FRANCE_TRAVAIL_CLIENT_SECRET:-}
+    ports:
+      - "127.0.0.1:${WELHOME_DEMO_FRONTEND_PORT:-13000}:3000"
 
 volumes:
   db_auth_data:
