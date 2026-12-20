@@ -1,5 +1,6 @@
 # WelHome — quatre instances PostgreSQL isolées (un volume par base).
-# Copier .env.example vers . puis : docker compose up -d
+# Copier .env.example vers .env, y définir WELHOME_POSTGRES_PASSWORD (obligatoire, aucun repli), puis :
+# docker compose up -d. Les bases ne sont joignables que depuis cette machine (127.0.0.1).
 # À la racine du dépôt : un lien symbolique `docker-compose.yml` → ce fichier permet
 # `docker compose up -d` sans se placer dans welhome-backend/.
 #
@@ -21,12 +22,12 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${WELHOME_POSTGRES_USER:-welhome}
-      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-welhome_dev}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:?à définir dans .env (voir .env.example)}
       POSTGRES_DB: welhome_auth
     volumes:
       - db_auth_data:/var/lib/postgresql/data
     ports:
-      - "${WELHOME_DB_AUTH_PORT:-15432}:5432"
+      - "127.0.0.1:${WELHOME_DB_AUTH_PORT:-15432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_auth"]
       interval: 5s
@@ -42,12 +43,12 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${WELHOME_POSTGRES_USER:-welhome}
-      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-welhome_dev}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:?à définir dans .env (voir .env.example)}
       POSTGRES_DB: welhome_job
     volumes:
       - db_job_data:/var/lib/postgresql/data
     ports:
-      - "${WELHOME_DB_JOB_PORT:-15433}:5432"
+      - "127.0.0.1:${WELHOME_DB_JOB_PORT:-15433}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_job"]
       interval: 5s
@@ -63,12 +64,12 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${WELHOME_POSTGRES_USER:-welhome}
-      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-welhome_dev}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:?à définir dans .env (voir .env.example)}
       POSTGRES_DB: welhome_logement
     volumes:
       - db_logement_data:/var/lib/postgresql/data
     ports:
-      - "${WELHOME_DB_LOGEMENT_PORT:-15434}:5432"
+      - "127.0.0.1:${WELHOME_DB_LOGEMENT_PORT:-15434}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_logement"]
       interval: 5s
@@ -84,12 +85,12 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${WELHOME_POSTGRES_USER:-welhome}
-      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:-welhome_dev}
+      POSTGRES_PASSWORD: ${WELHOME_POSTGRES_PASSWORD:?à définir dans .env (voir .env.example)}
       POSTGRES_DB: welhome_sante
     volumes:
       - db_sante_data:/var/lib/postgresql/data
     ports:
-      - "${WELHOME_DB_SANTE_PORT:-15435}:5432"
+      - "127.0.0.1:${WELHOME_DB_SANTE_PORT:-15435}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d welhome_sante"]
       interval: 5s

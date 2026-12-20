@@ -108,6 +108,7 @@ using (var scope = app.Services.CreateScope())
     }
 
     DbSeeder.Seed(db);
+    DbSeeder.RepairLinks(db);
 }
 
 if (app.Environment.IsDevelopment())
