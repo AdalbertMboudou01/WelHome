@@ -111,15 +111,38 @@ export async function registerWithPassword(
   return (await res.json()) as AuthTokenResponse
 }
 
-/** Vérifie que le JWT stocké est accepté par le backend. */
-export async function verifySession(): Promise<boolean> {
+/**
+ * État de la session :
+ * - `valid` : jeton accepté ;
+ * - `invalid` : pas de jeton, ou jeton refusé (401) ;
+ * - `unavailable` : service en panne ou réseau coupé, on ne sait pas. Ne jamais déconnecter dans ce cas.
+ */
+export type SessionStatus = "valid" | "invalid" | "unavailable"
+
+export async function checkSession(): Promise<SessionStatus> {
+  if (!getToken()) return "invalid"
   try {
     const res = await apiFetch("/api/auth/me")
-    if (handleUnauthorized(res)) return false
-    return res.ok
+    if (handleUnauthorized(res)) return "invalid"
+    return res.ok ? "valid" : "unavailable"
   } catch {
-    return false
+    return "unavailable"
   }
+}
+
+/** Erreur HTTP d'un service WelHome. 401 = session expirée. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message)
+    this.name = "ApiError"
+  }
+}
+
+export function isSessionExpired(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401
 }
 
 export function handleUnauthorized(res: Response): boolean {
@@ -130,11 +153,11 @@ export function handleUnauthorized(res: Response): boolean {
 
 async function throwIfBad(res: Response, label: string): Promise<void> {
   if (handleUnauthorized(res)) {
-    throw new Error("Session expirée ou non autorisée")
+    throw new ApiError("Session expirée ou non autorisée", 401)
   }
   if (!res.ok) {
     const msg = await readProblemDetail(res).catch(() => res.statusText)
-    throw new Error(msg || `${label}: ${res.status}`)
+    throw new ApiError(msg || `${label}: ${res.status}`, res.status)
   }
 }
 
@@ -254,12 +277,15 @@ function santeGuideToResource(g: SanteGuideJson): Resource {
 }
 
 /** Guides santé — `GET /api/sante/ressources` (sante-service .NET) */
-export async function getSanteResources(): Promise<Resource[]> {
+export async function getSanteGuides(): Promise<SanteGuideJson[]> {
   const res = await apiFetch("/api/sante/ressources")
   await throwIfBad(res, "Ressources santé")
   const data = (await res.json()) as SanteGuideJson[]
-  if (!Array.isArray(data)) return []
-  return data.map(santeGuideToResource)
+  return Array.isArray(data) ? data : []
+}
+
+export async function getSanteResources(): Promise<Resource[]> {
+  return (await getSanteGuides()).map(santeGuideToResource)
 }
 
 export async function getSanteCategories(): Promise<Category[]> {
@@ -316,6 +342,38 @@ export async function getCurrentUser(): Promise<CurrentUser> {
   const res = await apiFetch("/api/auth/me")
   await throwIfBad(res, "Profil utilisateur")
   return (await res.json()) as CurrentUser
+}
+
+export type UserProfile = {
+  firstName: string | null
+  lastName: string | null
+  locale: string
+}
+
+/** Prénom et nom — `GET /api/auth/profile` */
+export async function getProfile(): Promise<UserProfile> {
+  const res = await apiFetch("/api/auth/profile")
+  await throwIfBad(res, "Profil")
+  return (await res.json()) as UserProfile
+}
+
+/**
+ * `PUT /api/auth/profile`. Une chaîne vide efface le champ ; un champ `null` ou absent
+ * est ignoré par auth-service (la langue, non envoyée, reste donc inchangée).
+ */
+export async function updateProfile(profile: {
+  firstName: string
+  lastName: string
+}): Promise<UserProfile> {
+  const res = await apiFetch("/api/auth/profile", {
+    method: "PUT",
+    body: JSON.stringify({
+      firstName: profile.firstName.trim(),
+      lastName: profile.lastName.trim(),
+    }),
+  })
+  await throwIfBad(res, "Profil")
+  return (await res.json()) as UserProfile
 }
 
 // ─── Données externes (France Travail + CROUS) ────────────────────────────────
@@ -385,7 +443,9 @@ export const fetchers = {
   santeResources: () => getSanteResources(),
   santeResource: (slug: string) => getSanteResource(slug),
   santeCategories: () => getSanteCategories(),
+  santeGuides: () => getSanteGuides(),
   currentUser: () => getCurrentUser(),
+  profile: () => getProfile(),
   externalJobs: (city: string, codeInsee?: string) => getExternalJobs(city, codeInsee),
   externalHousing: (city: string, codeInsee?: string) => getExternalHousing(city, codeInsee),
 }

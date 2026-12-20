@@ -8,14 +8,14 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { FieldGroup, Field, FieldLabel, FieldError } from "@/components/ui/field"
 import { Home, Loader2, ArrowRight } from "lucide-react"
-import { searchVilleOptions, verifySession, type VilleOption } from "@/lib/api"
+import { checkSession, searchVilleOptions, type VilleOption } from "@/lib/api"
+import { safeNextPath, withNext } from "@/lib/safe-redirect"
 import { saveRegisterVille } from "@/lib/register-draft"
 
 function RegisterVilleForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const nextPath = searchParams.get("next")?.trim() || "/dashboard"
-  const nextQs = nextPath.startsWith("/") ? `?next=${encodeURIComponent(nextPath)}` : ""
+  const nextPath = safeNextPath(searchParams.get("next"))
 
   const [checkingSession, setCheckingSession] = useState(true)
   const [villeQuery, setVilleQuery] = useState("")
@@ -28,10 +28,10 @@ function RegisterVilleForm() {
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const ok = await verifySession()
+      const session = await checkSession()
       if (cancelled) return
-      if (ok) {
-        router.replace(nextPath.startsWith("/") ? nextPath : "/dashboard")
+      if (session === "valid") {
+        router.replace(nextPath)
         return
       }
       setCheckingSession(false)
@@ -43,11 +43,7 @@ function RegisterVilleForm() {
 
   useEffect(() => {
     const q = villeQuery.trim()
-    if (q.length < 2) {
-      setVilleSuggestions([])
-      setSearchError(null)
-      return
-    }
+    if (q.length < 2) return
     const t = window.setTimeout(() => {
       setVilleLoading(true)
       setSearchError(null)
@@ -56,11 +52,10 @@ function RegisterVilleForm() {
           setVilleSuggestions(rows)
           setSearchError(null)
         })
-        .catch((err: unknown) => {
+        .catch(() => {
           setVilleSuggestions([])
-          const msg = err instanceof Error ? err.message : "Erreur réseau"
           setSearchError(
-            `${msg} — Vérifiez que l’auth-service est démarré (souvent port 8085) et, avec le front Next.js, la passerelle WelHome (ex. port 8888) ou la variable WELHOME_GATEWAY_URL.`
+            "La recherche de communes est indisponible. Vérifie ta connexion à Internet, puis modifie ta saisie pour réessayer."
           )
         })
         .finally(() => setVilleLoading(false))
@@ -79,7 +74,7 @@ function RegisterVilleForm() {
       nom: selectedVille.nom,
       codeInsee: selectedVille.codeInsee,
     })
-    router.push(`/register/compte${nextQs}`)
+    router.push(withNext("/register/compte", nextPath))
   }
 
   if (checkingSession) {
@@ -123,6 +118,10 @@ function RegisterVilleForm() {
                   onChange={(e) => {
                     setVilleQuery(e.target.value)
                     setSelectedVille(null)
+                    if (e.target.value.trim().length < 2) {
+                      setVilleSuggestions([])
+                      setSearchError(null)
+                    }
                   }}
                   className={villeError ? "border-destructive" : ""}
                 />
@@ -174,7 +173,7 @@ function RegisterVilleForm() {
 
             <p className="text-center text-sm text-muted-foreground">
               Déjà un compte ?{" "}
-              <Link href={`/login${nextQs}`} className="text-primary hover:underline font-medium">
+              <Link href={withNext("/login", nextPath)} className="text-primary hover:underline font-medium">
                 Se connecter
               </Link>
             </p>

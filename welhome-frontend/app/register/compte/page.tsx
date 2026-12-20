@@ -9,7 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FieldGroup, Field, FieldLabel, FieldError } from "@/components/ui/field"
 import { Home, Loader2, ArrowLeft } from "lucide-react"
 import { setToken } from "@/lib/auth-storage"
-import { registerWithPassword, verifySession } from "@/lib/api"
+import { checkSession, registerWithPassword } from "@/lib/api"
+import { safeNextPath, withNext } from "@/lib/safe-redirect"
 import {
   clearRegisterVille,
   loadRegisterVille,
@@ -21,8 +22,7 @@ const MIN_PASSWORD_REGISTER = 8
 function RegisterAccountForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const nextPath = searchParams.get("next")?.trim() || "/dashboard"
-  const nextQs = nextPath.startsWith("/") ? `?next=${encodeURIComponent(nextPath)}` : ""
+  const nextPath = safeNextPath(searchParams.get("next"))
 
   const [checkingSession, setCheckingSession] = useState(true)
   const [ville, setVille] = useState<RegisterVilleDraft | null>(null)
@@ -40,15 +40,15 @@ function RegisterAccountForm() {
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const ok = await verifySession()
+      const session = await checkSession()
       if (cancelled) return
-      if (ok) {
-        router.replace(nextPath.startsWith("/") ? nextPath : "/dashboard")
+      if (session === "valid") {
+        router.replace(nextPath)
         return
       }
       const draft = loadRegisterVille()
       if (!draft) {
-        router.replace(`/register${nextQs}`)
+        router.replace(withNext("/register", nextPath))
         return
       }
       if (!cancelled) {
@@ -59,7 +59,7 @@ function RegisterAccountForm() {
     return () => {
       cancelled = true
     }
-  }, [router, nextPath, nextQs])
+  }, [router, nextPath])
 
   const validateForm = () => {
     const newErrors: typeof errors = {}
@@ -96,7 +96,7 @@ function RegisterAccountForm() {
       }
       clearRegisterVille()
       setToken(auth.accessToken)
-      router.replace(nextPath.startsWith("/") ? nextPath : "/dashboard")
+      router.replace(nextPath)
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "Une erreur est survenue")
     } finally {
@@ -137,7 +137,7 @@ function RegisterAccountForm() {
               <span className="text-muted-foreground"> ({ville.codeInsee})</span>
               <div className="mt-2">
                 <Link
-                  href={`/register${nextQs}`}
+                  href={withNext("/register", nextPath)}
                   className="text-primary text-sm hover:underline inline-flex items-center gap-1"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
@@ -215,7 +215,7 @@ function RegisterAccountForm() {
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
               Déjà un compte ?{" "}
-              <Link href={`/login${nextQs}`} className="text-primary hover:underline font-medium">
+              <Link href={withNext("/login", nextPath)} className="text-primary hover:underline font-medium">
                 Se connecter
               </Link>
             </p>

@@ -5,6 +5,8 @@ export type SanteGuideStatic = {
   description: string
   content: {
     introduction: string
+    /** Affiche la liste des numéros d'urgence à la place des étapes. */
+    showEmergencyNumbers?: boolean
     steps: { title: string; description: string }[]
     tips: string[]
     documents?: string[]
@@ -12,333 +14,382 @@ export type SanteGuideStatic = {
   }
 }
 
+/**
+ * Numéros d'urgence, écrits dans le code pour rester affichés même si un service est en panne.
+ * Source : https://www.service-public.gouv.fr/particuliers/vosdroits/F33954
+ */
+export const EMERGENCY_NUMBERS: {
+  number: string
+  name: string
+  description: string
+  href: string
+}[] = [
+  {
+    number: "15",
+    name: "Samu",
+    description: "Urgence médicale : malaise, blessure grave.",
+    href: "tel:15",
+  },
+  {
+    number: "17",
+    name: "Police secours",
+    description: "Agression, vol, infraction en cours.",
+    href: "tel:17",
+  },
+  {
+    number: "18",
+    name: "Pompiers",
+    description: "Incendie, accident, personne en danger.",
+    href: "tel:18",
+  },
+  {
+    number: "112",
+    name: "Urgences en Europe",
+    description: "Oriente vers le bon service, partout dans l'Union européenne.",
+    href: "tel:112",
+  },
+  {
+    number: "114",
+    name: "Par SMS",
+    description: "Pour les personnes sourdes, malentendantes, sourdaveugles ou aphasiques.",
+    href: "sms:114",
+  },
+]
+
+export const EMERGENCY_SOURCE_URL =
+  "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954"
+
+/*
+ * Chaque affirmation ci-dessous a été vérifiée sur une page officielle
+ * (liste affirmation → source : suivi/docs/sources-sante.md, 20 décembre 2026).
+ */
 export const SANTE_GUIDES_STATIC: Record<string, SanteGuideStatic> = {
   "securite-sociale": {
-    title: "S'inscrire a la Securite sociale",
+    title: "S'inscrire à la Sécurité sociale",
     description:
-      "Obtenez votre numero de securite sociale et votre carte vitale pour etre rembourse de vos frais de sante.",
+      "Étudiant international : inscrivez-vous sur etudiant-etranger.ameli.fr pour que vos frais de santé soient pris en charge.",
     content: {
       introduction:
-        "La Securite sociale est le systeme de protection sociale francais. En tant qu'etudiant etranger ou alternant, vous devez vous y inscrire pour beneficier du remboursement de vos frais medicaux. Cette demarche est gratuite et obligatoire.",
+        "Si vous venez de l'étranger pour étudier en France, l'inscription à la Sécurité sociale se fait sur un site dédié : etudiant-etranger.ameli.fr. Le compte ameli ne s'ouvre que plus tard, une fois votre numéro définitif attribué. Exception : avec une carte européenne d'assurance maladie (CEAM) valable jusqu'à la fin de l'année universitaire, vous n'avez pas à vous inscrire. Si vous êtes déjà rattaché à la Sécurité sociale française, vous n'avez aucune démarche à faire.",
       steps: [
         {
-          title: "Creer un compte Ameli",
+          title: "S'inscrire sur etudiant-etranger.ameli.fr",
           description:
-            "Rendez-vous sur ameli.fr et creez votre compte personnel. Vous aurez besoin de votre piece d'identite et d'un justificatif de domicile.",
+            "Renseignez votre identité, votre adresse en France et la date de début de votre scolarité, puis déposez vos justificatifs.",
         },
         {
-          title: "Remplir le formulaire d'affiliation",
+          title: "Garder votre numéro provisoire",
           description:
-            "Completez le formulaire de demande d'affiliation en ligne. Indiquez votre situation (etudiant, alternant, salarie).",
+            "Le site vous attribue un numéro de sécurité sociale provisoire. Téléchargez votre attestation provisoire : elle permet déjà de déclarer un médecin traitant et de prendre une complémentaire santé.",
         },
         {
-          title: "Envoyer les documents",
+          title: "Suivre votre dossier",
           description:
-            "Telechargez les pieces justificatives demandees : piece d'identite, titre de sejour, justificatif de scolarite ou contrat de travail.",
+            "Consultez votre espace personnel sur le même site : vous pouvez y ajouter les pièces manquantes ou refusées. Le délai de validation varie selon les dossiers.",
         },
         {
-          title: "Recevoir votre numero",
+          title: "Télécharger l'attestation définitive",
           description:
-            "Sous 2 a 4 semaines, vous recevrez votre numero de securite sociale (15 chiffres) et votre attestation de droits.",
+            "Elle est disponible dans votre espace personnel une fois votre inscription validée.",
         },
         {
-          title: "Commander votre carte vitale",
+          title: "Demander la carte Vitale et ouvrir un compte ameli",
           description:
-            "Une fois affilie, vous pouvez commander votre carte vitale depuis votre compte Ameli.",
+            "Après l'attribution du numéro définitif, vous recevez un formulaire pour demander votre carte Vitale et vous pouvez ouvrir un compte ameli.",
         },
       ],
       tips: [
-        "Gardez toujours une copie de votre attestation de droits sur votre telephone",
-        "En attendant votre carte vitale, l'attestation papier suffit chez le medecin",
-        "Votre numero de securite sociale ne change jamais, meme si vous demenagez",
+        "Gardez une copie de votre attestation de droits sur votre téléphone",
+        "Les étudiants de l'UE, de l'EEE ou de Suisse sans CEAM peuvent fournir un formulaire S1 ou, à défaut, une attestation de ressources suffisantes",
+        "Inscription en ligne impossible ? Appelez le 09 74 75 36 46 (depuis l'étranger : +33 9 74 75 36 46). Un conseiller peut répondre en anglais",
+        "Certains pays ont des règles particulières (Québec, Andorre, Monaco) : consultez la page ameli",
       ],
       documents: [
-        "Piece d'identite (passeport ou carte d'identite)",
-        "Titre de sejour en cours de validite",
-        "Justificatif de domicile de moins de 3 mois",
-        "Certificat de scolarite ou contrat de travail",
-        "RIB (pour les remboursements)",
+        "Passeport ou carte nationale d'identité",
+        "Titre de séjour (sauf ressortissants de l'UE, de l'EEE ou de Suisse)",
+        "Attestation de scolarité de l'année en cours",
+        "Acte de naissance (copie intégrale ou extrait avec filiation), livret de famille ou acte de mariage",
+        "RIB ou IBAN, pour recevoir vos remboursements",
       ],
       links: [
-        { label: "Site officiel Ameli", url: "https://www.ameli.fr" },
+        { label: "S'inscrire : etudiant-etranger.ameli.fr", url: "https://etudiant-etranger.ameli.fr/" },
         {
-          label: "Creer un compte Ameli",
-          url: "https://assure.ameli.fr/PortailAS/appmanager/PortailAS/assure?_somtc=true",
+          label: "Ameli : vous venez étudier en France",
+          url: "https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-france/vous-venez-etudier-en-france",
         },
       ],
     },
   },
   mutuelle: {
-    title: "Choisir une mutuelle sante",
-    description: "La mutuelle complementaire rembourse les frais non couverts par la Securite sociale.",
+    title: "Choisir une mutuelle santé",
+    description:
+      "La mutuelle, ou complémentaire santé, rembourse tout ou partie de ce que la Sécurité sociale ne paie pas.",
     content: {
       introduction:
-        "La Securite sociale ne rembourse qu'une partie de vos frais medicaux (environ 70% pour une consultation). La mutuelle, ou complementaire sante, couvre le reste. En alternance, votre employeur doit vous proposer une mutuelle d'entreprise.",
+        "La Sécurité sociale ne rembourse qu'une partie de vos frais : 70 % du tarif d'une consultation chez votre médecin traitant, moins 2 € de participation forfaitaire. La mutuelle, ou complémentaire santé, complète ce remboursement. Salarié ou alternant, vous avez en principe accès à celle de votre entreprise.",
       steps: [
         {
-          title: "Verifier votre situation",
+          title: "Vérifier si vous avez droit à la Complémentaire santé solidaire",
           description:
-            "En alternance, vous beneficiez de la mutuelle d'entreprise (obligatoire). En tant qu'etudiant, vous pouvez souscrire une mutuelle etudiante ou rester sur celle de vos parents.",
+            "Si vos revenus sont modestes, cette aide peut remplacer une mutuelle payante. Commencez par là : consultez notre fiche « Complémentaire santé solidaire ».",
         },
         {
-          title: "Comparer les offres",
+          title: "Regarder ce que propose votre employeur",
           description:
-            "Utilisez des comparateurs en ligne pour trouver la mutuelle adaptee a vos besoins : soins courants, optique, dentaire.",
+            "Une entreprise doit proposer une complémentaire santé à tous ses salariés. Vous pouvez demander à en être dispensé dans certains cas.",
         },
         {
-          title: "Verifier l'eligibilite CSS",
+          title: "Sinon, comparer plusieurs contrats",
           description:
-            "Si vos revenus sont modestes, vous pouvez peut-etre beneficier de la Complementaire Sante Solidaire (CSS), une aide de l'Etat.",
+            "Comparez le prix et les remboursements qui comptent pour vous : soins courants, lunettes, dentiste, hospitalisation.",
         },
         {
-          title: "Souscrire et activer",
+          title: "Lire le contrat avant de signer",
           description:
-            "Une fois votre choix fait, souscrivez en ligne ou en agence. Vous recevrez votre carte de tiers payant sous quelques jours.",
+            "Vérifiez la date de début, les plafonds et un éventuel délai de carence, c'est-à-dire une période au début du contrat pendant laquelle certains soins ne sont pas remboursés.",
         },
       ],
       tips: [
-        "La mutuelle d'entreprise est souvent moins chere car l'employeur en paie une partie",
-        "Verifiez les delais de carence : certains soins ne sont rembourses qu'apres quelques mois",
-        "Gardez votre carte de mutuelle avec votre carte vitale",
+        "Votre attestation provisoire de Sécurité sociale suffit pour adhérer à une complémentaire santé",
+        "Présentez votre carte de mutuelle avec votre carte Vitale",
       ],
-      documents: ["Attestation de droits Securite sociale", "RIB", "Piece d'identite"],
       links: [
-        { label: "Comparateur mutuelle", url: "https://www.lelynx.fr/mutuelle-sante/" },
-        { label: "Info CSS", url: "https://www.complementaire-sante-solidaire.gouv.fr" },
+        {
+          label: "Service-Public : la complémentaire santé",
+          url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F20314",
+        },
+        {
+          label: "Salariés et alternants : refuser la mutuelle d'entreprise",
+          url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F20740",
+        },
+        {
+          label: "Ameli : remboursement d'une consultation",
+          url: "https://www.ameli.fr/assure/remboursements/rembourse/consultations-telemedecine/metropole",
+        },
       ],
     },
   },
   "medecin-traitant": {
-    title: "Trouver un medecin traitant",
-    description: "Declarer un medecin traitant est obligatoire pour etre mieux rembourse.",
+    title: "Trouver un médecin traitant",
+    description: "Déclarer un médecin traitant permet d'être mieux suivi et mieux remboursé.",
     content: {
       introduction:
-        "Le medecin traitant est votre interlocuteur principal pour votre sante. Il vous connait, suit votre dossier medical et vous oriente vers des specialistes si necessaire. Sans medecin traitant declare, vos remboursements sont reduits.",
+        "Le médecin traitant est celui que vous consultez en premier. Il suit votre dossier et vous oriente vers un spécialiste si besoin. Vous êtes libre d'en déclarer un ou non, mais sans lui vous êtes moins bien remboursé : 8,40 € au lieu de 19 € pour une consultation à 30 € chez un généraliste de secteur 1.",
       steps: [
         {
-          title: "Rechercher un medecin",
+          title: "Chercher un médecin",
           description:
-            "Utilisez l'annuaire sante d'Ameli ou Doctolib pour trouver un medecin generaliste pres de chez vous qui accepte de nouveaux patients.",
+            "Utilisez l'annuaire santé d'ameli. Le médecin traitant peut être généraliste ou spécialiste, et exercer en cabinet, en centre de santé ou à l'hôpital.",
         },
         {
-          title: "Prendre rendez-vous",
+          title: "Lui demander son accord",
           description:
-            "Prenez un premier rendez-vous pour une consultation. Expliquez que vous cherchez un medecin traitant.",
+            "Profitez d'une consultation pour lui poser la question. Le médecin doit accepter ce rôle.",
         },
         {
-          title: "Remplir la declaration",
+          title: "Faire la déclaration",
           description:
-            "Si le medecin accepte, il remplit avec vous le formulaire de declaration de medecin traitant, directement sur son ordinateur.",
-        },
-        {
-          title: "Confirmation automatique",
-          description:
-            "La declaration est envoyee electroniquement a la Securite sociale. Vous n'avez rien d'autre a faire.",
+            "Avec votre carte Vitale, le médecin peut l'envoyer en ligne. Sinon, remplissez ensemble le formulaire S3704 et transmettez-le à votre caisse d'assurance maladie.",
         },
       ],
       tips: [
-        "Un medecin peut refuser de devenir votre medecin traitant s'il a trop de patients",
-        "Vous pouvez changer de medecin traitant a tout moment",
-        "Les centres de sante acceptent souvent de nouveaux patients plus facilement",
+        "Vous pouvez changer de médecin traitant quand vous le souhaitez, sans justificatif",
+        "Aucun médecin n'accepte ? Contactez votre caisse d'assurance maladie (CPAM)",
+        "Gynécologue, ophtalmologue, stomatologue et, de 16 à 25 ans, psychiatre : vous pouvez les consulter directement dans certains cas",
+        "Avec une carte européenne d'assurance maladie (CEAM), vous n'êtes pas concerné par cette déclaration",
       ],
       links: [
-        { label: "Annuaire sante Ameli", url: "https://annuairesante.ameli.fr" },
-        { label: "Doctolib", url: "https://www.doctolib.fr" },
+        { label: "Annuaire santé d'ameli", url: "https://annuairesante.ameli.fr/" },
+        {
+          label: "Service-Public : médecin traitant",
+          url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F163",
+        },
+        {
+          label: "Ameli : parcours de soins",
+          url: "https://www.ameli.fr/assure/remboursements/etre-bien-rembourse/medecin-traitant-parcours-soins-coordonnes",
+        },
       ],
     },
   },
   "pharmacies-garde": {
     title: "Pharmacies de garde",
-    description: "Localisez les pharmacies ouvertes la nuit, le week-end et les jours feries.",
+    description: "Trouvez une pharmacie ouverte la nuit, le dimanche ou un jour férié.",
     content: {
       introduction:
-        "Les pharmacies de garde assurent la continuite du service pharmaceutique en dehors des heures d'ouverture habituelles. Elles sont ouvertes la nuit, le dimanche et les jours feries.",
+        "Les pharmacies de garde prennent le relais la nuit, le dimanche et les jours fériés. La façon de les trouver change selon les départements.",
       steps: [
         {
-          title: "Appeler le 3237",
+          title: "Appeler le 3237 ou consulter 3237.fr",
           description:
-            "Le numero national 3237 (0.35€/min) vous indique la pharmacie de garde la plus proche, 24h/24.",
+            "Ce service indique la pharmacie de garde la plus proche, 24 h/24 (0,35 € par minute). Il ne couvre pas tous les départements.",
         },
         {
-          title: "Consulter en ligne",
+          title: "En Île-de-France, utiliser MonPharmacien",
           description:
-            "Le site monpharmacien-idf.fr (pour l'Ile-de-France) ou les sites regionaux listent les pharmacies de garde.",
+            "Ce service officiel indique les pharmacies ouvertes. La nuit, hors de Paris, présentez-vous au commissariat avec une pièce d'identité et une ordonnance du jour : il vous orientera.",
         },
         {
-          title: "Verifier a la pharmacie",
+          title: "Ailleurs, demander à votre mairie",
           description:
-            "Les pharmacies affichent sur leur porte les coordonnees de la pharmacie de garde du secteur.",
+            "La mairie, notamment sur son site internet, peut fournir la liste des médecins et pharmacies de garde.",
         },
       ],
       tips: [
-        "Les pharmacies de garde appliquent un supplement la nuit (environ 8€)",
-        "Munissez-vous de votre ordonnance si vous en avez une",
-        "En cas d'urgence vitale, appelez le 15 (SAMU) plutot que de chercher une pharmacie",
+        "Un supplément s'applique aux ordonnances pendant les gardes. Avec une ordonnance, il est pris en charge par l'Assurance Maladie et votre mutuelle",
+        "Emportez votre ordonnance, votre carte Vitale ou votre attestation, et une pièce d'identité",
+        "Urgence médicale : appelez le 15, ne cherchez pas une pharmacie",
       ],
       links: [
-        { label: "3237 - Pharmacies de garde", url: "https://www.3237.fr" },
-        { label: "Pharmacies IDF", url: "https://www.monpharmacien-idf.fr" },
+        { label: "3237.fr", url: "https://www.3237.fr/" },
+        { label: "MonPharmacien (Île-de-France)", url: "https://monpharmacien-idf.fr/" },
+        {
+          label: "ARS Île-de-France : pharmacies de garde",
+          url: "https://www.iledefrance.ars.sante.fr/trouver-la-pharmacie-de-garde-la-plus-proche-monpharmacien",
+        },
       ],
     },
   },
   "numeros-urgence": {
-    title: "Numeros d'urgence",
-    description: "SAMU (15), Pompiers (18), Police (17), Urgences europeennes (112).",
+    title: "Numéros d'urgence",
+    description: "Samu (15), police (17), pompiers (18), urgences en Europe (112), par SMS (114).",
     content: {
       introduction:
-        "En cas d'urgence en France, plusieurs numeros sont a votre disposition. Ils sont gratuits et accessibles 24h/24 depuis n'importe quel telephone.",
-      steps: [
-        {
-          title: "15 - SAMU",
-          description:
-            "Pour toute urgence medicale : malaise, accident grave, douleur thoracique. Un medecin regulateur evalue la situation et envoie les secours adaptes.",
-        },
-        {
-          title: "18 - Pompiers",
-          description:
-            "Pour les incendies, accidents de la route, personnes en danger. Les pompiers interviennent aussi pour les urgences medicales.",
-        },
-        {
-          title: "17 - Police/Gendarmerie",
-          description:
-            "Pour signaler une infraction en cours, une agression, un cambriolage ou toute situation dangereuse.",
-        },
-        {
-          title: "112 - Urgences europeennes",
-          description:
-            "Numero unique europeen qui fonctionne dans tous les pays de l'UE. Utile si vous ne connaissez pas les numeros locaux.",
-        },
-        {
-          title: "114 - Urgences par SMS",
-          description:
-            "Pour les personnes sourdes ou malentendantes, ce numero permet de contacter les urgences par SMS.",
-        },
-      ],
+        "Ces numéros sont gratuits et joignables 24 h/24, 7 j/7. Si vous ne savez pas lequel choisir, appelez le 112.",
+      showEmergencyNumbers: true,
+      steps: [],
       tips: [
-        "Restez calme et parlez clairement",
-        "Indiquez votre localisation precise (adresse, etage, code d'acces)",
-        "Decrivez la situation et l'etat de la personne",
-        "Ne raccrochez pas avant qu'on vous le dise",
+        "Donnez votre nom, votre adresse précise et la raison de votre appel",
+        "Les appels d'urgence fonctionnent même si votre forfait est épuisé, tant qu'une carte SIM est dans le téléphone",
+        "Si les secours vous rappellent, le 0 800 112 112 s'affiche : vous pouvez décrocher",
       ],
       links: [
-        {
-          label: "Service-public.fr - Urgences",
-          url: "https://www.service-public.fr/particuliers/vosdroits/F24009",
-        },
+        { label: "Service-Public : numéros d'urgence", url: EMERGENCY_SOURCE_URL },
+        { label: "Urgence 114 (application, tchat, visio)", url: "https://info.urgence114.fr/" },
       ],
     },
   },
   "centres-sante": {
-    title: "Centres de sante",
-    description: "Consultations sans avance de frais avec plusieurs specialistes.",
+    title: "Centres de santé",
+    description: "Des consultations sans avance de la part Sécurité sociale et sans dépassement d'honoraires.",
     content: {
       introduction:
-        "Les centres de sante sont des structures medicales qui regroupent plusieurs professionnels de sante (medecins generalistes, specialistes, infirmiers). Ils pratiquent le tiers payant integral : vous n'avancez pas les frais.",
+        "Les centres de santé sont ouverts à tous. Ils doivent pratiquer le tiers payant, qui vous évite d'avancer la part remboursée par l'Assurance Maladie, et ne facturent pas de dépassement d'honoraires.",
       steps: [
         {
           title: "Trouver un centre",
-          description:
-            "Recherchez 'centre de sante' + votre ville sur Google ou consultez l'annuaire sante d'Ameli.",
+          description: "Cherchez un centre de santé près de chez vous dans l'annuaire santé d'ameli.",
         },
         {
           title: "Prendre rendez-vous",
-          description:
-            "Appelez ou prenez rendez-vous en ligne. Les centres de sante acceptent generalement de nouveaux patients.",
+          description: "Contactez le centre pour connaître ses spécialités, ses horaires et les délais.",
         },
         {
-          title: "Se presenter avec ses documents",
+          title: "Venir avec vos documents",
           description:
-            "Apportez votre carte vitale (ou attestation) et votre carte de mutuelle. Vous ne paierez rien ou seulement le reste a charge.",
+            "Apportez votre carte Vitale ou votre attestation, et votre carte de mutuelle si vous en avez une. Demandez ce qui restera à votre charge.",
         },
       ],
-      tips: [
-        "Les centres de sante municipaux sont souvent moins charges que les cabinets prives",
-        "Certains centres proposent des consultations sans rendez-vous",
-        "Vous pouvez y declarer votre medecin traitant",
+      tips: ["Un médecin de centre de santé peut être votre médecin traitant"],
+      links: [
+        { label: "Annuaire santé d'ameli", url: "https://annuairesante.ameli.fr/" },
+        {
+          label: "Ameli : le tiers payant",
+          url: "https://www.ameli.fr/assure/remboursements/etre-bien-rembourse/tiers-payant",
+        },
       ],
-      links: [{ label: "Annuaire sante Ameli", url: "https://annuairesante.ameli.fr" }],
     },
   },
   ame: {
-    title: "Aide medicale d'Etat (AME)",
-    description: "Couverture sante pour les personnes non eligibles a la Securite sociale.",
+    title: "Aide médicale de l'État (AME)",
+    description: "Prise en charge des soins pour les personnes étrangères en situation irrégulière.",
     content: {
       introduction:
-        "L'Aide medicale d'Etat (AME) permet aux personnes en situation irreguliere de beneficier d'une prise en charge de leurs soins. Elle est accordee sous conditions de residence et de ressources.",
+        "L'aide médicale de l'État (AME) permet aux personnes étrangères sans titre de séjour valable de se faire soigner. Elle dépend de vos ressources et de la durée de votre présence en France. Elle ne s'applique pas à Mayotte.",
       steps: [
         {
-          title: "Verifier l'eligibilite",
+          title: "Vérifier les conditions",
           description:
-            "Vous devez resider en France depuis plus de 3 mois et avoir des ressources inferieures a un certain plafond.",
+            "Vous devez vivre en France sans interruption depuis plus de 3 mois et ne pas dépasser un plafond de ressources, le même que pour la Complémentaire santé solidaire gratuite.",
         },
         {
-          title: "Constituer le dossier",
+          title: "Préparer le dossier",
           description:
-            "Rassemblez les justificatifs : identite, domicile, ressources. Le dossier se retire a la CPAM ou dans une association.",
+            "Remplissez le formulaire de demande et joignez vos justificatifs d'identité, de présence en France et de ressources.",
         },
         {
-          title: "Deposer la demande",
+          title: "Déposer la demande",
           description:
-            "Deposez votre dossier a la CPAM de votre lieu de residence ou dans un centre d'action sociale.",
+            "La première demande se dépose en personne à la caisse d'assurance maladie ou dans un espace France Services.",
         },
         {
-          title: "Recevoir l'attestation",
+          title: "Retirer la carte",
           description:
-            "Si votre demande est acceptee, vous recevrez une attestation AME valable 1 an, renouvelable.",
+            "Si la demande est acceptée, la caisse vous convoque pour vous remettre la carte. L'aide est accordée pour un an.",
         },
       ],
       tips: [
-        "L'AME est gratuite",
-        "Des associations comme Medecins du Monde peuvent vous aider dans vos demarches",
-        "En attendant l'AME, les urgences hospitalieres ne peuvent pas refuser de vous soigner",
+        "Un centre communal d'action sociale (CCAS), une association agréée ou un hôpital peut vous aider à remplir le dossier",
+        "Les enfants mineurs y ont droit sans attendre 3 mois",
+        "Sans AME, les soins urgents peuvent être pris en charge sous certaines conditions",
       ],
       links: [
-        { label: "Service-public.fr - AME", url: "https://www.service-public.fr/particuliers/vosdroits/F3079" },
-        { label: "Medecins du Monde", url: "https://www.medecinsdumonde.org" },
+        {
+          label: "Ameli : demander l'AME",
+          url: "https://www.ameli.fr/assure/droits-demarches/situations-particulieres/situation-irreguliere-ame",
+        },
+        {
+          label: "Service-Public : AME",
+          url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F3079",
+        },
       ],
     },
   },
   css: {
-    title: "Complementaire sante solidaire",
-    description: "Aide pour payer votre complementaire sante si vous avez des revenus modestes.",
+    title: "Complémentaire santé solidaire",
+    description: "Une complémentaire santé gratuite ou à petit prix si vos revenus sont modestes.",
     content: {
       introduction:
-        "La Complementaire sante solidaire (CSS) est une aide de l'Etat pour payer votre mutuelle. Selon vos revenus, elle est gratuite ou coute moins d'1€ par jour. Elle couvre le ticket moderateur, le forfait hospitalier et certaines lunettes/protheses.",
+        "La Complémentaire santé solidaire prend en charge la part de vos frais que l'Assurance Maladie ne rembourse pas, dans la limite de ses tarifs. Selon vos revenus, elle est gratuite ou coûte au maximum 1 € par jour et par personne.",
       steps: [
         {
-          title: "Verifier l'eligibilite",
+          title: "Vérifier vos ressources",
           description:
-            "Vos revenus doivent etre inferieurs a un plafond (environ 10 000€/an pour une personne seule). Simulez vos droits sur ameli.fr.",
+            "Pour une personne seule en métropole, elle est gratuite jusqu'à 10 421 € par an et payante jusqu'à 14 069 € (plafonds au 1er avril 2026). Une aide au logement ajoute un forfait à vos ressources.",
+        },
+        {
+          title: "Vérifier si vous pouvez demander seul",
+          description:
+            "Avant 25 ans, la demande se fait en général avec vos parents. Une demande individuelle est possible, par exemple si vous ne vivez plus chez eux, faites votre propre déclaration de revenus et ne recevez pas de pension alimentaire qu'ils déduisent de leurs impôts.",
         },
         {
           title: "Faire la demande",
           description:
-            "La demande se fait en ligne sur votre compte Ameli ou par courrier avec le formulaire Cerfa.",
+            "Depuis votre compte ameli, ou avec le formulaire papier envoyé à votre caisse d'assurance maladie (CPAM).",
         },
         {
-          title: "Choisir un organisme",
+          title: "Attendre la réponse",
           description:
-            "Vous pouvez choisir la Securite sociale ou un organisme complementaire pour gerer votre CSS.",
-        },
-        {
-          title: "Utiliser vos droits",
-          description:
-            "Une fois accepte, vous recevez une attestation. Presentez-la chez le medecin et le pharmacien : vous ne payez rien.",
+            "La caisse étudie un dossier complet dans un délai de 2 mois. Votre attestation est ensuite disponible dans votre compte ameli, ou envoyée par courrier.",
         },
       ],
       tips: [
-        "La CSS est renouvelable chaque annee",
-        "En tant qu'etudiant boursier, vous etes souvent eligible",
-        "La CSS inclut le tiers payant integral",
+        "Avec cette aide, vous n'avancez pas les frais si vous respectez le parcours de soins",
+        "Les médecins ne peuvent pas vous facturer de dépassement d'honoraires",
+        "Être boursier ne donne pas automatiquement droit à cette aide : ce sont vos ressources qui comptent",
       ],
       documents: [
-        "Justificatifs de revenus des 12 derniers mois",
-        "Piece d'identite",
-        "Attestation de droits Securite sociale",
+        "Avis d'imposition ou avis de situation déclarative",
+        "Si vous viviez à l'étranger dans les 12 derniers mois : justificatifs de situation fiscale et sociale du pays concerné",
       ],
       links: [
-        { label: "Site officiel CSS", url: "https://www.complementaire-sante-solidaire.gouv.fr" },
-        { label: "Simulateur de droits", url: "https://www.ameli.fr/simulateur-droits" },
+        {
+          label: "Service-Public : conditions et plafonds",
+          url: "https://www.service-public.gouv.fr/particuliers/vosdroits/F10027",
+        },
+        {
+          label: "Ameli : faire la demande",
+          url: "https://www.ameli.fr/assure/droits-demarches/difficultes-acces-droits-soins/complementaire-sante/complementaire-sante-solidaire-demande",
+        },
       ],
     },
   },
@@ -371,12 +422,15 @@ export type SanteGuideListItem = {
 
 /** Ajoute les guides purement statiques à la liste API si le slug n’est pas déjà présent. */
 export function mergeGuidesWithStatic(api: SanteGuideListItem[]): SanteGuideListItem[] {
-  const bySlug = new Map<string, boolean>()
-  for (const g of api) {
+  const bySlug = new Set<string>()
+  const out: SanteGuideListItem[] = api.map((g) => {
     const s = g.slug?.trim()
-    if (s) bySlug.set(s, true)
-  }
-  const out: SanteGuideListItem[] = [...api]
+    if (!s) return g
+    bySlug.add(s)
+    // La fiche ouverte sera le guide WelHome : la carte affiche donc le même titre et le même résumé.
+    const own = SANTE_GUIDES_STATIC[s]
+    return own ? { ...g, title: own.title, summary: own.description } : g
+  })
   let extra = 0
   for (const slug of Object.keys(SANTE_GUIDES_STATIC)) {
     if (bySlug.has(slug)) continue

@@ -1,13 +1,8 @@
-"use client"
-
-import { useState, useEffect } from "react"
+import Link from "next/link"
+import { ArrowRight, Briefcase, Building2, ExternalLink, FileText, Heart, Lightbulb } from "lucide-react"
 import { PageHeader } from "@/components/page-header"
 import { ResourceCard } from "@/components/resource-card"
-import { GridSkeleton, ListSkeleton } from "@/components/loading-skeleton"
-import { ErrorState } from "@/components/error-state"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Heart, Building2, Briefcase, FileText, Clock, Lightbulb, CheckCircle2, ArrowRight } from "lucide-react"
-import Link from "next/link"
+import { Card, CardContent } from "@/components/ui/card"
 
 const quickAccessItems = [
   {
@@ -33,84 +28,63 @@ const quickAccessItems = [
   },
 ]
 
+/* Affirmations vérifiées : suivi/docs/sources-sante.md */
 const essentialSteps = [
   {
-    title: "Ouvrir un compte bancaire",
-    description: "Nécessaire pour recevoir votre salaire et payer vos factures",
-    status: "todo",
-  },
-  {
     title: "S'inscrire à la Sécurité sociale",
-    description: "Obtenez votre numéro de sécurité sociale et carte vitale",
-    status: "todo",
+    description:
+      "Étudiants internationaux : l'inscription se fait sur etudiant-etranger.ameli.fr, pour la prise en charge de vos frais de santé.",
+    href: "/dashboard/sante/securite-sociale",
   },
   {
-    title: "Obtenir un titre de séjour",
-    description: "Validez votre visa et obtenez votre carte de séjour",
-    status: "todo",
+    title: "Valider son visa long séjour étudiant (VLS-TS)",
+    description:
+      "À faire en ligne dans les 3 mois suivant votre arrivée. Les citoyens de l'UE, de l'EEE et de Suisse ne sont pas concernés.",
+    href: "https://www.service-public.gouv.fr/particuliers/vosdroits/F16162",
   },
   {
-    title: "Souscrire une assurance habitation",
-    description: "Obligatoire pour tout locataire en France",
-    status: "todo",
+    title: "Ouvrir un compte bancaire",
+    description:
+      "Un RIB est demandé pour vos remboursements de santé. Si une banque refuse, la Banque de France peut en désigner une.",
+    href: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2417",
+  },
+  {
+    title: "Assurer son logement",
+    description:
+      "Avec un bail d'habitation, le locataire doit être assuré au minimum contre l'incendie, l'explosion et le dégât des eaux.",
+    href: "https://www.service-public.gouv.fr/particuliers/vosdroits/F31300",
   },
 ]
 
-const tips = [
-  {
-    title: "Le saviez-vous ?",
-    content: "Vous pouvez bénéficier d'aides au logement (APL) même en tant qu'étudiant étranger. Faites votre demande sur le site de la CAF.",
-  },
-  {
-    title: "Conseil pratique",
-    content: "Gardez toujours sur vous une copie de votre passeport et titre de séjour. Ces documents sont souvent demandés.",
-  },
-]
+const linkClass =
+  "inline-flex min-h-12 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
 
-const recentActivity = [
-  {
-    title: "Guide: Premiers pas en France",
-    type: "Article",
-    date: "Nouveau",
-  },
-  {
-    title: "Liste des médecins francophones",
-    type: "Ressource",
-    date: "Mis à jour",
-  },
-  {
-    title: "Simulateur d'aides au logement",
-    type: "Outil",
-    date: "Populaire",
-  },
-]
+function LearnMoreLink({ href, about }: { href: string; about: string }) {
+  const external = href.startsWith("https:")
+  const label = (
+    <>
+      En savoir plus
+      <span className="sr-only">
+        {" "}
+        : {about}
+        {external && " (site Service-Public, nouvel onglet)"}
+      </span>
+    </>
+  )
+  return external ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+      {label}
+      <ExternalLink className="h-4 w-4" aria-hidden />
+    </a>
+  ) : (
+    <Link href={href} className={linkClass}>
+      {label}
+      <ArrowRight className="h-4 w-4" aria-hidden />
+    </Link>
+  )
+}
 
 export default function DashboardPage() {
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState(false)
-
-  useEffect(() => {
-    // Simulate loading
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-    }, 800)
-    return () => clearTimeout(timer)
-  }, [])
-
-  if (error) {
-    return (
-      <div className="min-h-screen">
-        <PageHeader
-          title="Tableau de bord"
-          description="Bienvenue sur WelHome"
-        />
-        <div className="p-4 lg:p-8">
-          <ErrorState onRetry={() => setError(false)} />
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="min-h-screen">
       <PageHeader
@@ -119,139 +93,89 @@ export default function DashboardPage() {
       />
 
       <div className="p-4 lg:p-8 space-y-8">
-        {/* Welcome message */}
         <Card className="border border-primary/20 bg-primary/5 dark:bg-primary/10">
           <CardContent className="p-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h2 className="text-lg font-medium text-foreground">
-                  Bonjour et bienvenue !
-                </h2>
+                <h2 className="text-lg font-medium text-foreground">Bonjour et bienvenue !</h2>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Nous sommes là pour vous accompagner dans toutes vos démarches administratives en France.
+                  Santé, logement, emploi : retrouvez ici vos premières démarches en France.
                 </p>
               </div>
-              <Link
-                href="/dashboard/sante"
-                className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-              >
-                Commencer
-                <ArrowRight className="w-4 h-4" />
+              <Link href="/dashboard/sante" className={linkClass}>
+                Commencer par la santé
+                <ArrowRight className="w-4 h-4" aria-hidden />
               </Link>
             </div>
           </CardContent>
         </Card>
 
-        {/* Quick access */}
         <section>
           <h2 className="text-lg font-medium text-foreground mb-4">Accès rapide</h2>
-          {isLoading ? (
-            <GridSkeleton count={3} />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {quickAccessItems.map((item) => (
-                <ResourceCard
-                  key={item.title}
-                  title={item.title}
-                  description={item.description}
-                  icon={item.icon}
-                  href={item.href}
-                  color={item.color}
-                />
-              ))}
-            </div>
-          )}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {quickAccessItems.map((item) => (
+              <ResourceCard key={item.title} {...item} />
+            ))}
+          </div>
         </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Essential steps */}
-          <div className="lg:col-span-2">
-            <section>
-              <div className="flex items-center gap-2 mb-4">
-                <FileText className="w-5 h-5 text-primary" />
-                <h2 className="text-lg font-medium text-foreground">Démarches essentielles</h2>
-              </div>
-              {isLoading ? (
-                <ListSkeleton count={4} />
-              ) : (
-                <div className="space-y-3">
-                  {essentialSteps.map((step, index) => (
-                    <Card key={index} className="border border-border hover:border-primary/30 transition-colors">
-                      <CardContent className="p-4">
-                        <div className="flex items-start gap-3">
-                          <div className="w-6 h-6 rounded-full border-2 border-muted flex items-center justify-center flex-shrink-0 mt-0.5">
-                            <span className="text-xs text-muted-foreground">{index + 1}</span>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h3 className="text-sm font-medium text-foreground">{step.title}</h3>
-                            <p className="text-xs text-muted-foreground mt-0.5">{step.description}</p>
-                          </div>
-                          <button className="text-xs text-primary hover:underline flex-shrink-0">
-                            En savoir plus
-                          </button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-
-          {/* Tips and recent activity */}
-          <div className="space-y-6">
-            {/* Tips */}
-            <section>
-              <div className="flex items-center gap-2 mb-4">
-                <Lightbulb className="w-5 h-5 text-primary" />
-                <h2 className="text-lg font-medium text-foreground">Conseils utiles</h2>
-              </div>
-              {isLoading ? (
-                <ListSkeleton count={2} />
-              ) : (
-                <div className="space-y-3">
-                  {tips.map((tip, index) => (
-                    <Card key={index} className="border border-border">
-                      <CardContent className="p-4">
-                        <h3 className="text-sm font-medium text-foreground">{tip.title}</h3>
-                        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{tip.content}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {/* Recent activity */}
-            <section>
-              <div className="flex items-center gap-2 mb-4">
-                <Clock className="w-5 h-5 text-primary" />
-                <h2 className="text-lg font-medium text-foreground">Ressources récentes</h2>
-              </div>
-              {isLoading ? (
-                <ListSkeleton count={3} />
-              ) : (
-                <Card className="border border-border">
-                  <CardContent className="p-0 divide-y divide-border">
-                    {recentActivity.map((item, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-between p-3 hover:bg-muted/50 transition-colors cursor-pointer"
-                      >
-                        <div>
-                          <h3 className="text-sm font-medium text-foreground">{item.title}</h3>
-                          <p className="text-xs text-muted-foreground">{item.type}</p>
-                        </div>
-                        <span className="text-xs text-primary bg-primary/10 px-2 py-1 rounded">
-                          {item.date}
-                        </span>
+          <section className="lg:col-span-2">
+            <div className="flex items-center gap-2 mb-4">
+              <FileText className="w-5 h-5 text-primary" aria-hidden />
+              <h2 className="text-lg font-medium text-foreground">Démarches essentielles</h2>
+            </div>
+            <ul className="space-y-3">
+              {essentialSteps.map((step) => (
+                <li key={step.title}>
+                  <Card className="border border-border py-0">
+                    <CardContent className="px-4 py-1 flex flex-col sm:flex-row sm:items-center gap-x-4">
+                      <div className="flex-1 min-w-0 pt-2 sm:pb-2">
+                        <h3 className="text-sm font-medium text-foreground">{step.title}</h3>
+                        <p className="text-sm text-muted-foreground mt-0.5">{step.description}</p>
                       </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
-            </section>
-          </div>
+                      <div className="shrink-0">
+                        <LearnMoreLink href={step.href} about={step.title} />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section>
+            <div className="flex items-center gap-2 mb-4">
+              <Lightbulb className="w-5 h-5 text-primary" aria-hidden />
+              <h2 className="text-lg font-medium text-foreground">Conseils utiles</h2>
+            </div>
+            <div className="space-y-3">
+              <Card className="border border-border py-0">
+                <CardContent className="px-4 pt-4 pb-1">
+                  <h3 className="text-sm font-medium text-foreground">Aide au logement (APL)</h3>
+                  <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                    Depuis le 1er juillet 2026, les étudiants hors UE, EEE et Suisse y ont droit seulement
+                    s&apos;ils ont une bourse sur critères sociaux, exercent une activité professionnelle ou
+                    sont en contrat d&apos;apprentissage ou de professionnalisation. Les réfugiés, les
+                    apatrides et les conjoints d&apos;étudiants étrangers gardent ce droit.
+                  </p>
+                  <LearnMoreLink
+                    href="https://www.service-public.gouv.fr/particuliers/vosdroits/F12006"
+                    about="conditions de l'APL"
+                  />
+                </CardContent>
+              </Card>
+              <Card className="border border-border py-0">
+                <CardContent className="p-4">
+                  <h3 className="text-sm font-medium text-foreground">Conseil pratique</h3>
+                  <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                    Gardez une copie de votre passeport, de votre titre de séjour et de vos attestations dans
+                    un endroit sûr : elle vous aidera en cas de perte ou de vol.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          </section>
         </div>
       </div>
     </div>
