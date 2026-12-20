@@ -175,13 +175,13 @@ export default function ExternalJobDetailPage({
 
         {/* Bouton postuler */}
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
-          <Button asChild className="flex-1 gap-2">
+          <Button asChild className="sm:flex-1 gap-2 h-12">
             <a href={job.sourceUrl} target="_blank" rel="noopener noreferrer">
               Postuler sur France Travail
               <ExternalLink className="w-4 h-4" />
             </a>
           </Button>
-          <Button variant="outline" asChild>
+          <Button variant="outline" asChild className="h-12">
             <Link href="/dashboard/job">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Retour aux offres

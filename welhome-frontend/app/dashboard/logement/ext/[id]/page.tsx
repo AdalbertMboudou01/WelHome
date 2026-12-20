@@ -194,7 +194,7 @@ export default function CrousHousingDetailPage({
 
         {/* Boutons */}
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
-          <Button asChild className="flex-1 gap-2 h-12">
+          <Button asChild className="sm:flex-1 gap-2 h-12">
             <a href={CROUS_BOOKING_URL} target="_blank" rel="noopener noreferrer">
               Chercher sur Mon Logement Crous
               <ExternalLink className="w-4 h-4" />

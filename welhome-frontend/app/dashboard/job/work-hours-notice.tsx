@@ -10,7 +10,7 @@ export function WorkHoursNotice() {
       <p>La règle dépend de votre nationalité :</p>
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          <span className="font-medium text-foreground">Non européen :</span> avec un titre de
+          <span className="font-medium text-foreground">Non européen (sauf Algérien) :</span> avec un titre de
           séjour étudiant, 964 heures par an au maximum, sans autorisation de travail à demander.
         </li>
         <li>
