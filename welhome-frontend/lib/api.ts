@@ -321,6 +321,34 @@ export async function getCurrentUser(): Promise<CurrentUser> {
 // ─── Données externes (France Travail + CROUS) ────────────────────────────────
 
 /**
+ * Appelle une route `/api/external/*`. En panne, ces routes répondent 502 ou 503 avec un
+ * `meta.error` lisible par un étudiant : on lève une Error avec ce message.
+ * 200 avec une liste vide veut vraiment dire « aucun résultat ».
+ */
+async function fetchExternal<T>(path: string, fallbackMessage: string): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(path)
+  } catch {
+    throw new Error("Connexion impossible. Vérifiez votre accès à Internet, puis réessayez.")
+  }
+  if (!res.ok) {
+    let message: unknown
+    try {
+      message = ((await res.json()) as { meta?: { error?: unknown } } | null)?.meta?.error
+    } catch {
+      /* réponse illisible : message par défaut */
+    }
+    throw new Error(typeof message === "string" && message.trim() ? message : fallbackMessage)
+  }
+  try {
+    return (await res.json()) as T
+  } catch {
+    throw new Error(fallbackMessage)
+  }
+}
+
+/**
  * Récupère les offres d'emploi étudiantes pour une ville via la route proxy Next.js.
  * Le proxy appelle France Travail côté serveur (credentials jamais exposés).
  */
@@ -330,24 +358,26 @@ export async function getExternalJobs(
 ): Promise<ExternalJobsResponse> {
   const params = new URLSearchParams({ city })
   if (codeInsee) params.set("codeInsee", codeInsee)
-  const res = await fetch(`/api/external/jobs?${params.toString()}`)
-  if (!res.ok) {
-    return { city, jobs: [], meta: { source: "France Travail", cached: false, jobsCount: 0 } }
-  }
-  return (await res.json()) as ExternalJobsResponse
+  return fetchExternal<ExternalJobsResponse>(
+    `/api/external/jobs?${params.toString()}`,
+    "Les offres d’emploi sont indisponibles pour le moment. Réessayez dans quelques minutes."
+  )
 }
 
 /**
  * Récupère les logements CROUS pour une ville via la route proxy Next.js.
  * Utilise l'open data national (aucune clé API requise).
  */
-export async function getExternalHousing(city: string): Promise<ExternalHousingResponse> {
+export async function getExternalHousing(
+  city: string,
+  codeInsee?: string
+): Promise<ExternalHousingResponse> {
   const params = new URLSearchParams({ city })
-  const res = await fetch(`/api/external/housing?${params.toString()}`)
-  if (!res.ok) {
-    return { city, housing: [], meta: { source: "CROUS Open Data", cached: false, housingCount: 0 } }
-  }
-  return (await res.json()) as ExternalHousingResponse
+  if (codeInsee) params.set("codeInsee", codeInsee)
+  return fetchExternal<ExternalHousingResponse>(
+    `/api/external/housing?${params.toString()}`,
+    "Les logements CROUS sont indisponibles pour le moment. Réessayez dans quelques minutes."
+  )
 }
 
 /** Fetchers pour useSWR — tous passent par la passerelle `/api` + JWT */
@@ -357,5 +387,5 @@ export const fetchers = {
   santeCategories: () => getSanteCategories(),
   currentUser: () => getCurrentUser(),
   externalJobs: (city: string, codeInsee?: string) => getExternalJobs(city, codeInsee),
-  externalHousing: (city: string) => getExternalHousing(city),
+  externalHousing: (city: string, codeInsee?: string) => getExternalHousing(city, codeInsee),
 }
