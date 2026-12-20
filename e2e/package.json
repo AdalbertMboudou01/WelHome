@@ -1,0 +1,11 @@
+{
+  "name": "welhome-e2e",
+  "private": true,
+  "description": "Tests de bout en bout (Playwright) contre la démo locale. Voir README.md.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0"
+  }
+}
