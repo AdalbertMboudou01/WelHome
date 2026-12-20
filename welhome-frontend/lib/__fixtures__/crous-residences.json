@@ -1,0 +1,362 @@
+[
+ {
+  "id": 569,
+  "title": "Résidence La Métare",
+  "zone": "Saint-Étienne",
+  "address": "25 Boulevard Paul Michelon 42000 Saint-Etienne",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://trouverunlogement.lescrous.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Salle de détente\", \"Salle informatique\", \"Salle de travail\", \"Salle TV\", \"Salle de sport\", \"Bibliothèque\", \"Distribution protections périodiques\", \"Kitchenette individuelle\"]}",
+  "geocalisation": {
+   "lon": 4.4231404,
+   "lat": 45.4229906
+  },
+  "regions": "Auvergne-Rhône-Alpes"
+ },
+ {
+  "id": 579,
+  "title": "Résidence Tréfilerie",
+  "zone": "Saint-Étienne",
+  "address": "18-20 rue Richard 42100 Saint-Etienne",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://trouverunlogement.lescrous.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Ascenseur\", \"Parking\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Salle de détente\", \"Salle polyvalente\", \"Distribution protections périodiques\", \"Kitchenette individuelle\"]}",
+  "geocalisation": {
+   "lon": 4.3911558,
+   "lat": 45.4256333
+  },
+  "regions": "Auvergne-Rhône-Alpes"
+ },
+ {
+  "id": 1327,
+  "title": "Résidence des Arts - Maison Internationale",
+  "zone": "Saint-Étienne",
+  "address": "11 rue Gambetta 42000 Saint-Étienne",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://lstu.fr/residence_des_arts",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Ascenseur\", \"Internet / Wifi\", \"Laverie\", \"Salle de détente\", \"Kitchenette individuelle\"]}",
+  "geocalisation": {
+   "lon": 4.3862474,
+   "lat": 45.4351512
+  },
+  "regions": "Auvergne-Rhône-Alpes"
+ },
+ {
+  "id": 1206,
+  "title": "Résidence Chavanelle",
+  "zone": "Saint-Étienne",
+  "address": "9 rue Marcellin Allard 42100 Saint-Etienne",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://trouverunlogement.lescrous.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Ascenseur\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Distribution protections périodiques\", \"Kitchenette individuelle\"]}",
+  "geocalisation": {
+   "lon": 4.3908798,
+   "lat": 45.4358077
+  },
+  "regions": "Auvergne-Rhône-Alpes"
+ },
+ {
+  "id": 110,
+  "title": "Résidence Madrillet (secteur Rouen)",
+  "zone": "Saint Etienne du Rouvray",
+  "address": "19 avenue de la Mare aux Daims 76800 Saint Etienne du Rouvray",
+  "contact": null,
+  "infos": null,
+  "interneturl": null,
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Logement adaptable\", \"Parking PMR\", \"Parking\", \"Borne véhicule électrique\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Salle de détente\", \"Surveillance / Sécurité\", \"Restauration sur place\", \"Salle jeux videos\", \"Distribution protections périodiques\"]}",
+  "geocalisation": {
+   "lon": 1.0709853172,
+   "lat": 49.3864021301
+  },
+  "regions": "Normandie"
+ },
+ {
+  "id": 1271,
+  "title": "Les Palmes (Résidence universitaire)",
+  "zone": "Nîmes",
+  "address": "30 allée Norbert Wiener, 30000 Nîmes",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://www.crous-montpellier.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Parking PMR\", \"Parking\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Salle de détente\", \"Salle polyvalente\", \"Surveillance / Sécurité\", \"Salle jeux de société\", \"Distribution protections périodiques\"]}",
+  "geocalisation": {
+   "lon": 4.3667707,
+   "lat": 43.8225609
+  },
+  "regions": "Occitanie"
+ },
+ {
+  "id": 605,
+  "title": "Clérisseau (Résidence universitaire)",
+  "zone": "Nîmes",
+  "address": "21 bis rue Fléchier 30000 Nîmes",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://www.crous-montpellier.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Logement adaptable\", \"Parking PMR\", \"Ascenseur\", \"Parking\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Salle de détente\", \"Salle polyvalente\", \"Surveillance / Sécurité\", \"Salle jeux de société\", \"Distribution protections périodiques\"]}",
+  "geocalisation": {
+   "lon": 4.3609228134,
+   "lat": 43.8416633606
+  },
+  "regions": "Occitanie"
+ },
+ {
+  "id": 719,
+  "title": "Les Châtaigniers",
+  "zone": "Orléans",
+  "address": "3 rue de Vendôme  45100 Orléans",
+  "contact": null,
+  "infos": null,
+  "interneturl": "http://www.crous-orleans-tours.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Parking\", \"Internet / Wifi\", \"Laverie\", \"Salle de détente\", \"Salle de travail\", \"Surveillance / Sécurité\"]}",
+  "geocalisation": {
+   "lon": 1.9280329943,
+   "lat": 47.8461875916
+  },
+  "regions": "Centre-Val de Loire"
+ },
+ {
+  "id": 721,
+  "title": "Aristote",
+  "zone": "Orléans",
+  "address": "1,5,7 esplanade de l'Université  45100 Orléans",
+  "contact": null,
+  "infos": null,
+  "interneturl": "http://www.crous-orleans-tours.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Ascenseur\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\"]}",
+  "geocalisation": {
+   "lon": 1.9358650446,
+   "lat": 47.8407402039
+  },
+  "regions": "Centre-Val de Loire"
+ },
+ {
+  "id": 386,
+  "title": "Résidence Guynemer",
+  "zone": "St Denis",
+  "address": "41 rue guynemer - 93200 Saint-Denis",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://www.crous-creteil.fr/",
+  "house_services": "{\"house_service\": [\"Boucle auditive\", \"Ascenseur\", \"Internet / Wifi\", \"Laverie\", \"Salle de travail\", \"Surveillance / Sécurité\", \"Distribution protections périodiques\"]}",
+  "geocalisation": {
+   "lon": 2.3604938984,
+   "lat": 48.9479408264
+  },
+  "regions": "Île-de-France"
+ },
+ {
+  "id": 387,
+  "title": "Résidence Eugène Pottier",
+  "zone": "St Denis",
+  "address": "12, rue Eugène Pottier - 93200 Saint-Denis",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://www.crous-creteil.fr/",
+  "house_services": "{\"house_service\": [\"Parking\", \"Internet / Wifi\", \"Laverie\", \"Salle de travail\", \"Surveillance / Sécurité\", \"Distribution protections périodiques\"]}",
+  "geocalisation": {
+   "lon": 2.3545930386,
+   "lat": 48.9495201111
+  },
+  "regions": "Île-de-France"
+ },
+ {
+  "id": 389,
+  "title": "Résidence de Stains",
+  "zone": "St Denis",
+  "address": "ZAC St Léger 38/42 rue du chemin St Léger 93240 Stains",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://www.crous-creteil.fr/",
+  "house_services": "{\"house_service\": [\"Parking\", \"Internet / Wifi\", \"Laverie\", \"Salle de travail\", \"Distribution protections périodiques\"]}",
+  "geocalisation": {
+   "lon": 2.3821880817,
+   "lat": 48.9559898376
+  },
+  "regions": "Île-de-France"
+ },
+ {
+  "id": 1042,
+  "title": "Cité Campus 1 et 2",
+  "zone": "Nord",
+  "address": "15 avenue René Cassin  97490 Sainte-Clotilde",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://www.crous-reunionmayotte.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Logement adaptable\", \"Parking PMR\", \"Ascenseur\", \"Parking\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Salle polyvalente\", \"Salle de travail\", \"Salle TV\", \"Surveillance / Sécurité\", \"Salle jeux de société\", \"Salle jeux videos\", \"Distributeur boissons confiseries\", \"Kitchenette individuelle\", \"foyer\", \"Carte/badge d’accès\", \"Accès sécurisé\", \"Veilleurs de nuit\", \"Cuisine partagée\"]}",
+  "geocalisation": {
+   "lon": 55.485912323,
+   "lat": -20.9012107849
+  },
+  "regions": "La Réunion"
+ },
+ {
+  "id": 1040,
+  "title": "Cité Conseil Général",
+  "zone": "Nord",
+  "address": "20 rue Hippolyte Foucque  97490 Sainte-Clotilde",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://www.crous-reunionmayotte.fr/",
+  "house_services": "{\"house_service\": [\"Parking PMR\", \"Ascenseur\", \"Parking\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Salle polyvalente\", \"Salle TV\", \"Surveillance / Sécurité\", \"Salle jeux de société\", \"Salle jeux videos\", \"Distribution protections périodiques\", \"Distributeur boissons confiseries\", \"foyer\", \"Carte/badge d’accès\", \"Accès sécurisé\", \"Veilleurs de nuit\", \"Cuisine partagée\"]}",
+  "geocalisation": {
+   "lon": 55.4860115051,
+   "lat": -20.8999881744
+  },
+  "regions": "La Réunion"
+ },
+ {
+  "id": 561,
+  "title": "Résidence Garibaldi",
+  "zone": "Lyon 7ème",
+  "address": "360 rue Garibaldi 69007 Lyon",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://trouverunlogement.lescrous.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Ascenseur\", \"Parking\", \"Internet / Wifi\", \"Laverie\", \"Bibliothèque\", \"Salle jeux de société\", \"Distributeur boissons confiseries\", \"Kitchenette individuelle\"]}",
+  "geocalisation": {
+   "lon": 4.8470669,
+   "lat": 45.7462807
+  },
+  "regions": "Auvergne-Rhône-Alpes"
+ },
+ {
+  "id": 1210,
+  "title": "Résidence Les Girondins",
+  "zone": "Lyon 7ème",
+  "address": "39 rue Pré Gaudry 69007 Lyon",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://trouverunlogement.lescrous.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Salle polyvalente\", \"Distribution protections périodiques\", \"Kitchenette individuelle\"]}",
+  "geocalisation": {
+   "lon": 4.8315848,
+   "lat": 45.7421836
+  },
+  "regions": "Auvergne-Rhône-Alpes"
+ },
+ {
+  "id": 220,
+  "title": "Résidence Flora Tristan",
+  "zone": "Essonne",
+  "address": "1, rue Jules Vallès - 91 000 Évry",
+  "contact": "Résidence Flora Tristan\n1, rue Jules Vallès - 91 000 Évry \r\n Tél",
+  "infos": null,
+  "interneturl": "https://www.crous-versailles.fr/",
+  "house_services": "{\"house_service\": [\"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Surveillance / Sécurité\"]}",
+  "geocalisation": {
+   "lon": 2.430277586,
+   "lat": 48.635974884
+  },
+  "regions": "Île-de-France"
+ },
+ {
+  "id": 344,
+  "title": "Cité Universitaire Campus 1 (secteur Caen-Herouville)",
+  "zone": "Caen",
+  "address": "23 Avenue de Bruxelles CS 25317 14070 CAEN CEDEX 04",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://www.crous-normandie.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Logement adaptable\", \"Parking PMR\", \"Parking\", \"Garage à vélos\", \"Station réparation vélos\", \"Internet / Wifi\", \"Laverie\", \"Salle de détente\", \"Salle informatique\", \"Salle de travail\", \"Salle TV\", \"Surveillance / Sécurité\", \"Studio de musique\", \"Restauration sur place\", \"Casiers livraison colis\", \"Bibliothèque\", \"Salle jeux videos\", \"Distribution protections périodiques\"]}",
+  "geocalisation": {
+   "lon": -0.365822494,
+   "lat": 49.1941413879
+  },
+  "regions": "Normandie"
+ },
+ {
+  "id": 950,
+  "title": "Résidence La Miroiterie Avignonnaise",
+  "zone": "Avignon",
+  "address": "3 route de Lyon - 84000 Avignon",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://www.crous-aix-marseille.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Parking PMR\", \"Ascenseur\", \"Parking\", \"Garage à vélos\", \"Laverie\", \"Surveillance / Sécurité\"]}",
+  "geocalisation": {
+   "lon": 4.8211278915,
+   "lat": 43.9502716064
+  },
+  "regions": "Provence-Alpes-Côte d'Azur"
+ },
+ {
+  "id": 650,
+  "title": "Notre-Dame de Lourdes",
+  "zone": "Nancy",
+  "address": "3 rue Notre-Dame de Lourdes, Nancy",
+  "contact": "Résidence universitaire Notre-Dame de Lourdes \r\n 3 rue Notre-Dame de Lourdes \r\n 54000 NANCY \r\n Mail",
+  "infos": null,
+  "interneturl": null,
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Ascenseur\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Salle de détente\", \"Salle polyvalente\", \"Salle de travail\", \"Salle TV\", \"Surveillance / Sécurité\", \"Distribution protections périodiques\", \"Kitchenette individuelle\"]}",
+  "geocalisation": {
+   "lon": 6.177865615368,
+   "lat": 48.67572271011
+  },
+  "regions": "Grand Est"
+ },
+ {
+  "id": 1388,
+  "title": "Résidence Carré Invalides",
+  "zone": "Paris 07",
+  "address": "6 Rue Monsieur 75007 Paris",
+  "contact": null,
+  "infos": "Caractéristiques du logement  \r\n\nSuperficie : de 16,1 à 69,47 m² \nType de cohabitation : Individuel \n\r\n   \r\n Loyer :   \r\n\nIndividuel : de 300,76 à 1 471,27 €  \nAvance déductible du premier mois de loyer : 100 € \nLits : 1 lit simple \n\r\n   \r\n Description de la résidence :   \r\n Résidence neuve idéalement située au sein du 7ème arrondissement de Paris  \r\n A proximité des transports en commun et Campus Universitaire   \r\n\nAccès wifi illimité et gratuit  \nSalle commune  \nAccueil sur place  \nAscenseur et laverie",
+  "interneturl": null,
+  "house_services": "{\"house_service\": [\"Ascenseur\", \"Internet / Wifi\", \"Laverie\"]}",
+  "geocalisation": {
+   "lon": 2.3159409876553,
+   "lat": 48.851563040546
+  },
+  "regions": "Île-de-France"
+ },
+ {
+  "id": 1400,
+  "title": "Olympe de Gouges",
+  "zone": "Orléans",
+  "address": "\"Campus Madeleine\"",
+  "contact": null,
+  "infos": null,
+  "interneturl": null,
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Ascenseur\", \"Internet / Wifi\", \"Laverie\", \"Salle de travail\"]}",
+  "geocalisation": {
+   "lon": 1.89600542602,
+   "lat": 47.900390879326
+  },
+  "regions": "Centre-Val de Loire"
+ },
+ {
+  "id": 272,
+  "title": "Résidence de Creil",
+  "zone": "CREIL",
+  "address": "2 rue de Verdun Creil",
+  "contact": "Résidence de Creil\r\n 2 rue de Verdun60100 CreilTél",
+  "infos": null,
+  "interneturl": null,
+  "house_services": "{\"house_service\": \"Accessible PMR\"}",
+  "geocalisation": {
+   "lon": 2.4764425755,
+   "lat": 49.2564086914
+  },
+  "regions": "Hauts-de-France"
+ },
+ {
+  "id": 1369,
+  "title": "Résidence Georges Charpak",
+  "zone": "ESSONNE",
+  "address": "Domaine de l’Université Paris Saclay - rue du Château - Bâtiment 470 - Aile C, aile D - 91400 Orsay",
+  "contact": null,
+  "infos": null,
+  "interneturl": "https://www.crous-versailles.fr/",
+  "house_services": "{\"house_service\": [\"Accessible PMR\", \"Garage à vélos\", \"Internet / Wifi\", \"Laverie\", \"Salle de travail\", \"Kitchenette individuelle\"]}",
+  "geocalisation": {
+   "lon": 2.1827548730692,
+   "lat": 48.703098026315
+  },
+  "regions": "Île-de-France"
+ }
+]

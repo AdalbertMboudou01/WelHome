@@ -1,11 +1,11 @@
 "use client"
 
 import { use } from "react"
-import useSWR from "swr"
 import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ErrorState } from "@/components/error-state"
 import { GridSkeleton } from "@/components/loading-skeleton"
 import {
   ArrowLeft,
@@ -17,8 +17,8 @@ import {
   ExternalLink,
   Briefcase,
 } from "lucide-react"
-import { fetchers } from "@/lib/api"
-import type { StudentJob } from "@/lib/types"
+import { useStudentJobs } from "../../use-student-jobs"
+import { WorkHoursNotice } from "../../work-hours-notice"
 
 export default function ExternalJobDetailPage({
   params,
@@ -27,21 +27,11 @@ export default function ExternalJobDetailPage({
 }) {
   const { id } = use(params)
 
-  // Profil utilisateur → ville (même clé SWR que la liste)
-  const { data: currentUser } = useSWR("current-user", fetchers.currentUser)
-  const userCity      = currentUser?.ville?.nom
-  const userCodeInsee = currentUser?.ville?.codeInsee
-
-  // Récupère la liste depuis le cache SWR (déjà chargée sur la page précédente)
-  const { data: externalData, isLoading } = useSWR(
-    userCity ? `external-jobs-${userCity}` : null,
-    () => fetchers.externalJobs(userCity!, userCodeInsee)
-  )
-
-  const job: StudentJob | undefined = externalData?.jobs.find(j => j.id === id)
+  const { jobs, isLoading, errorMessage, refresh } = useStudentJobs()
+  const job = jobs?.find(j => j.id === id)
 
   // ── Chargement ──────────────────────────────────────────────────────────────
-  if (!userCity || isLoading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen p-4 lg:p-8">
         <GridSkeleton count={4} />
@@ -60,24 +50,36 @@ export default function ExternalJobDetailPage({
           <ArrowLeft className="w-4 h-4" />
           Retour aux offres
         </Link>
-        <Card className="border border-border">
-          <CardContent className="p-6 text-center text-muted-foreground text-sm">
-            Offre introuvable ou expirée.{" "}
-            <Link href="/dashboard/job" className="underline hover:text-foreground">
-              Voir toutes les offres
-            </Link>
-          </CardContent>
-        </Card>
+        {errorMessage && !jobs ? (
+          <div role="alert">
+            <ErrorState
+              title="Offre indisponible"
+              description={errorMessage}
+              onRetry={() => refresh()}
+            />
+          </div>
+        ) : (
+          <Card className="border border-border">
+            <CardContent className="p-6 text-center text-muted-foreground text-sm">
+              Offre introuvable ou expirée.{" "}
+              <Link href="/dashboard/job" className="underline hover:text-foreground">
+                Voir toutes les offres
+              </Link>
+            </CardContent>
+          </Card>
+        )}
       </div>
     )
   }
 
   // ── Détail ──────────────────────────────────────────────────────────────────
-  const publishedDate = new Date(job.publishedAt).toLocaleDateString("fr-FR", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
+  const publishedDate = job.publishedAt
+    ? new Date(job.publishedAt).toLocaleDateString("fr-FR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : null
 
   return (
     <div className="min-h-screen">
@@ -140,10 +142,12 @@ export default function ExternalJobDetailPage({
                 {job.salary}
               </Badge>
             )}
-            <Badge variant="outline" className="gap-1 font-normal text-muted-foreground">
-              <Calendar className="w-3 h-3" />
-              Publiée le {publishedDate}
-            </Badge>
+            {publishedDate && (
+              <Badge variant="outline" className="gap-1 font-normal text-muted-foreground">
+                <Calendar className="w-3 h-3" />
+                Publiée le {publishedDate}
+              </Badge>
+            )}
           </div>
         </div>
 
@@ -163,11 +167,9 @@ export default function ExternalJobDetailPage({
 
         {/* Rappel légal */}
         <Card className="border border-emerald-100 dark:border-border bg-emerald-50/30 dark:bg-muted/50">
-          <CardContent className="p-4 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">Rappel : </span>
-            En tant qu&apos;étudiant étranger, vous êtes limité à{" "}
-            <span className="font-medium text-foreground">964 heures / an</span>{" "}
-            (≈ 20 h/semaine). Vérifiez que votre titre de séjour autorise le travail.
+          <CardContent className="p-4">
+            <h2 className="text-sm font-medium text-foreground mb-1">Temps de travail autorisé</h2>
+            <WorkHoursNotice />
           </CardContent>
         </Card>
 

@@ -1,9 +1,10 @@
 "use client"
 
-import useSWR from "swr"
 import { PageHeader } from "@/components/page-header"
 import { GridSkeleton } from "@/components/loading-skeleton"
 import { EmptyState } from "@/components/empty-state"
+import { ErrorState } from "@/components/error-state"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -16,8 +17,11 @@ import {
   ShieldCheck,
 } from "lucide-react"
 import Link from "next/link"
-import { fetchers } from "@/lib/api"
 import type { CrousHousing } from "@/lib/types"
+import { AplNotice } from "./apl-notice"
+import { OfficialLink } from "./official-link"
+import { rentLabel } from "./rent-label"
+import { useCrousHousing } from "./use-crous-housing"
 
 // ─── Liens utiles ─────────────────────────────────────────────────────────────
 
@@ -26,7 +30,7 @@ const USEFUL_LINKS = [
     name: "Mon Logement Crous",
     href: "https://trouverunlogement.lescrous.fr/",
     emoji: "🏠",
-    description: "Candidature officielle aux résidences universitaires CROUS",
+    description: "Site officiel pour chercher et demander un logement CROUS",
   },
   {
     name: "Leboncoin",
@@ -36,9 +40,9 @@ const USEFUL_LINKS = [
   },
   {
     name: "SeLoger",
-    href: "https://www.seloger.com/achat/appartements/",
+    href: "https://www.seloger.com/recherche/location/appartement/france/ad02fr1",
     emoji: "🔑",
-    description: "Appartements à louer avec photos et visites virtuelles",
+    description: "Appartements à louer dans toute la France",
   },
   {
     name: "PAP",
@@ -68,27 +72,15 @@ const USEFUL_LINKS = [
     name: "Visale",
     href: "https://www.visale.fr",
     emoji: "🛡️",
-    description: "Garantie locative gratuite — indispensable avant de chercher",
+    description: "Garantie locative gratuite, à demander avant de signer le bail",
   },
 ]
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function LogementPage() {
-  const { data: currentUser } = useSWR("current-user", fetchers.currentUser)
-  const userCity = currentUser?.ville?.nom
-
-  const {
-    data: externalData,
-    isLoading,
-    mutate,
-  } = useSWR(
-    userCity ? `external-housing-${userCity}` : null,
-    () => fetchers.externalHousing(userCity!)
-  )
-
-  const crousHousing: CrousHousing[] = externalData?.housing ?? []
-  const externalError = externalData?.meta?.error
+  const { city, housing, missingCity, isLoading, isRefreshing, errorMessage, refresh } = useCrousHousing()
+  const residences: CrousHousing[] = housing ?? []
 
   return (
     <div className="min-h-screen">
@@ -111,16 +103,14 @@ export default function LogementPage() {
                   Commencez par la garantie Visale
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Avant de chercher un logement, obtenez votre garantie{" "}
-                  <a
-                    href="https://www.visale.fr"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline hover:text-foreground"
-                  >
-                    Visale
-                  </a>{" "}
-                  (gratuite). Elle remplace le garant et rassure les propriétaires.
+                  Visale est une caution gratuite, accordée sous conditions aux étudiants de
+                  moins de 30 ans. Faites la demande avant de signer le bail ; le propriétaire
+                  doit l&apos;accepter.{" "}
+                  <OfficialLink href="https://www.visale.fr">Demander Visale</OfficialLink>
+                  {" · "}
+                  <OfficialLink href="https://www.service-public.gouv.fr/particuliers/vosdroits/F33453">
+                    Conditions officielles
+                  </OfficialLink>
                 </p>
               </div>
             </div>
@@ -132,54 +122,73 @@ export default function LogementPage() {
           <div>
             <h2 className="text-base font-medium text-foreground">
               Résidences CROUS
-              {userCity && (
+              {city && (
                 <span className="text-sm font-normal text-muted-foreground ml-2">
-                  — {userCity}
+                  — {city}
                 </span>
               )}
             </h2>
-            {!isLoading && crousHousing.length > 0 && (
+            {residences.length > 0 && (
               <p className="text-xs text-muted-foreground mt-0.5">
-                {crousHousing.length} résidence{crousHousing.length > 1 ? "s" : ""} trouvée{crousHousing.length > 1 ? "s" : ""}
+                {residences.length} résidence{residences.length > 1 ? "s" : ""} trouvée{residences.length > 1 ? "s" : ""}
               </p>
             )}
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Source : Open Data CROUS</span>
-            {!isLoading && (
-              <button
-                onClick={() => mutate()}
-                className="text-muted-foreground hover:text-foreground transition-colors"
+            {housing && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-12 text-muted-foreground"
+                onClick={() => refresh()}
+                disabled={isRefreshing}
+                aria-label="Actualiser les résidences"
                 title="Actualiser"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-              </button>
+                <RefreshCw className={isRefreshing ? "animate-spin" : undefined} />
+              </Button>
             )}
           </div>
         </div>
 
+        {/* ── Panne pendant une actualisation : on garde la dernière liste ── */}
+        {errorMessage && housing && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Actualisation impossible : la liste affichée peut être ancienne.
+          </p>
+        )}
+
         {/* ── Contenu CROUS ── */}
-        {!userCity || isLoading ? (
+        {missingCity ? (
+          <EmptyState
+            icon={<Building2 className="w-6 h-6" />}
+            title="Ville non renseignée"
+            description="Votre compte n'indique pas de ville : WelHome ne peut pas chercher de résidence."
+          />
+        ) : isLoading ? (
           <GridSkeleton count={4} />
-        ) : externalError ? (
-          <Card className="border border-amber-100 dark:border-border bg-amber-50/30 dark:bg-muted/50">
-            <CardContent className="p-4 text-sm text-muted-foreground">
-              Les données CROUS sont temporairement indisponibles.
-            </CardContent>
-          </Card>
-        ) : crousHousing.length === 0 ? (
+        ) : !housing ? (
+          <div role="alert">
+            <ErrorState
+              title="Résidences CROUS indisponibles"
+              description={errorMessage ?? undefined}
+              onRetry={() => refresh()}
+            />
+          </div>
+        ) : residences.length === 0 ? (
           <EmptyState
             icon={<Building2 className="w-6 h-6" />}
             title="Aucune résidence CROUS trouvée"
-            description={`Aucune résidence CROUS dans l'open data pour ${userCity}. Consultez directement Mon Logement Crous.`}
+            description={`Le CROUS n'indique aucune résidence à ${city}. Cherchez aussi dans les villes voisines sur Mon Logement Crous.`}
             action={{
               label: "Mon Logement Crous",
-              onClick: () => window.open("https://trouverunlogement.lescrous.fr/", "_blank"),
+              onClick: () => window.open("https://trouverunlogement.lescrous.fr/", "_blank", "noopener"),
             }}
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {crousHousing.map((housing) => (
+            {residences.map((housing) => (
               <CrousHousingCard key={housing.id} housing={housing} />
             ))}
           </div>
@@ -241,29 +250,22 @@ export default function LogementPage() {
             </Card>
             <Card className="border border-border">
               <CardContent className="p-4">
-                <h3 className="text-sm font-medium text-foreground">Documents obligatoires</h3>
+                <h3 className="text-sm font-medium text-foreground">Documents à préparer</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Passeport, titre de séjour, certificat de scolarité, RIB et
-                  garantie Visale ou caution solidaire sont demandés à la signature.
+                  Pièce d&apos;identité, carte d&apos;étudiant ou certificat de scolarité, et avis
+                  de bourse si vous en avez un. Le propriétaire n&apos;a pas le droit
+                  d&apos;exiger d&apos;autres documents que ceux de la{" "}
+                  <OfficialLink href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1169">
+                    liste officielle
+                  </OfficialLink>
+                  .
                 </p>
               </CardContent>
             </Card>
             <Card className="border border-border">
               <CardContent className="p-4">
-                <h3 className="text-sm font-medium text-foreground">APL et CAF</h3>
-                <p className="text-sm text-muted-foreground mt-1">
-                  En tant qu&apos;étudiant étranger vous pouvez bénéficier des APL dès
-                  le premier mois. Faites la demande sur{" "}
-                  <a
-                    href="https://www.caf.fr"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline hover:text-foreground"
-                  >
-                    caf.fr
-                  </a>{" "}
-                  dès la signature du bail.
-                </p>
+                <h3 className="text-sm font-medium text-foreground mb-1">Aide au logement (APL)</h3>
+                <AplNotice />
               </CardContent>
             </Card>
           </div>
@@ -277,9 +279,7 @@ export default function LogementPage() {
 // ─── Carte résidence CROUS ─────────────────────────────────────────────────────
 
 function CrousHousingCard({ housing }: { housing: CrousHousing }) {
-  const rentLabel = housing.rentMin !== null
-    ? `À partir de ${housing.rentMin} €/mois`
-    : null
+  const rent = rentLabel(housing.rentMin)
 
   return (
     <Link href={`/dashboard/logement/ext/${housing.id}`} className="block group">
@@ -310,7 +310,7 @@ function CrousHousingCard({ housing }: { housing: CrousHousing }) {
             {housing.city && (
               <Badge variant="outline" className="text-xs gap-1 font-normal">
                 <MapPin className="w-2.5 h-2.5" />
-                {housing.city}
+                {housing.city}{housing.postalCode ? ` (${housing.postalCode})` : ""}
               </Badge>
             )}
             {housing.accessibility && (
@@ -326,10 +326,10 @@ function CrousHousingCard({ housing }: { housing: CrousHousing }) {
             )}
           </div>
 
-          {rentLabel && (
+          {rent && (
             <p className="text-xs font-medium text-amber-600 dark:text-amber-400 flex items-center gap-1">
               <Euro className="w-3 h-3" />
-              {rentLabel}
+              {rent}
             </p>
           )}
 
