@@ -99,4 +99,20 @@ public class DbSeederTests : IDisposable
         using var after = OpenDb();
         Assert.Equal(editedUrl, Assert.Single(after.SanteGuides).SourceUrl);
     }
+
+    [Theory]
+    [InlineData("Host=127.0.0.1;Database=welhome_sante;Username=welhome")]
+    [InlineData("Host=127.0.0.1;Database=welhome_sante;Username=welhome;Password=")]
+    public void PostgreSqlWithoutPassword_RefusesToStart(string connectionString)
+    {
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment("Testing");
+            b.UseSetting("Jwt:Secret", JwtTestToken.SharedSecret);
+            b.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
+        Assert.Contains("Mot de passe PostgreSQL manquant", error.Message, StringComparison.Ordinal);
+    }
 }

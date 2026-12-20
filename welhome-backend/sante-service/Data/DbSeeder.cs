@@ -5,13 +5,16 @@ namespace WelHome.Sante.Data;
 
 public static class DbSeeder
 {
-    /// <summary>Liens officiels disparus (404) → page officielle qui les remplace, avec le nom de sa source.</summary>
+    /// <summary>Liens morts (404) ou inadaptés → page officielle qui les remplace, avec le nom de sa source.</summary>
     public static readonly IReadOnlyDictionary<string, (string Url, string SourceName)> ReplacedLinks = new Dictionary<string, (string, string)>
     {
         ["https://www.ameli.fr/etudiant"] =
             ("https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-france/vous-venez-etudier-en-france", "ameli.fr"),
         ["https://www.service-public.fr/particuliers/vosdroits/F20596"] =
-            ("https://www.service-public.gouv.fr/particuliers/vosdroits/F20739", "service-public.fr"),
+            ("https://www.service-public.gouv.fr/particuliers/vosdroits/F20314", "service-public.fr"),
+        // F20739 ne concerne que la mutuelle d’entreprise des salariés.
+        ["https://www.service-public.gouv.fr/particuliers/vosdroits/F20739"] =
+            ("https://www.service-public.gouv.fr/particuliers/vosdroits/F20314", "service-public.fr"),
         ["https://www.service-public.fr/particuliers/vosdroits/F24009"] =
             ("https://www.service-public.gouv.fr/particuliers/vosdroits/F33954", "service-public.fr"),
         ["https://www.ameli.fr/assure/remboursements/medecin-traitant"] =
@@ -19,7 +22,7 @@ public static class DbSeeder
     };
 
     /// <summary>
-    /// Corrige les liens morts des bases déjà remplies, que <see cref="Seed"/> ignore.
+    /// Corrige les liens des bases déjà remplies, que <see cref="Seed"/> ignore.
     /// Seules les fiches portant encore l’ancien lien exact changent ; rien n’est supprimé.
     /// </summary>
     public static void RepairLinks(AppDbContext db)
@@ -71,7 +74,7 @@ public static class DbSeeder
                 Summary =
                     "La complémentaire santé reste facultative mais peut couvrir le ticket modérateur et certains frais.",
                 SourceName = "service-public.fr",
-                SourceUrl = "https://www.service-public.gouv.fr/particuliers/vosdroits/F20739",
+                SourceUrl = "https://www.service-public.gouv.fr/particuliers/vosdroits/F20314",
                 Category = "MUTUELLE",
                 Slug = "complementaire-sante-mutuelle",
                 ContentJson = null,

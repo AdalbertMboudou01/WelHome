@@ -1,6 +1,6 @@
 # WelHome — quatre instances PostgreSQL isolées (un volume par base).
 # Copier .env.example vers .env, y définir WELHOME_POSTGRES_PASSWORD (obligatoire, aucun repli), puis :
-# docker compose up -d. Les bases ne sont joignables que depuis cette machine (127.0.0.1).
+# docker compose up -d. Bases et passerelle ne sont joignables que depuis cette machine (127.0.0.1).
 # À la racine du dépôt : un lien symbolique `docker-compose.yml` → ce fichier permet
 # `docker compose up -d` sans se placer dans welhome-backend/.
 #
@@ -106,7 +106,7 @@ services:
     container_name: welhome-gateway
     restart: unless-stopped
     ports:
-      - "${WELHOME_GATEWAY_PORT:-8888}:80"
+      - "127.0.0.1:${WELHOME_GATEWAY_PORT:-8888}:80"
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     extra_hosts:

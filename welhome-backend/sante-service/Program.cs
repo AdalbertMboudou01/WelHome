@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 using WelHome.Sante;
 using WelHome.Sante.Data;
 using WelHome.Sante.Security;
@@ -55,7 +56,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection manquant.");
+    ?? throw new InvalidOperationException(
+        "ConnectionStrings__DefaultConnection manquant : définissez cette variable (voir .env.example).");
+if (IsPostgreSqlConnectionString(connectionString)
+    && string.IsNullOrWhiteSpace(new NpgsqlConnectionStringBuilder(connectionString).Password))
+{
+    throw new InvalidOperationException(
+        "Mot de passe PostgreSQL manquant dans ConnectionStrings__DefaultConnection (voir .env.example).");
+}
 builder.Services.AddDbContext<AppDbContext>(o =>
 {
     if (IsPostgreSqlConnectionString(connectionString))
