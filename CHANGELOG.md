@@ -14,13 +14,14 @@ Validé par @qasec le 20/12/2026 (version contrôlée : commit `f51e53b` ; tests
 - ✅ **Inscription en deux étapes** : choisir sa ville, puis créer ses identifiants. Un double clic ne crée qu'un seul compte. Les erreurs de saisie sont expliquées.
 - ✅ **Connexion plus sûre** : après la connexion, WelHome vous ramène uniquement vers une de ses propres pages. Un lien piégé ne peut pas vous envoyer vers un autre site.
 - ✅ **Déconnexion** : le bouton « retour » du navigateur ne rouvre plus le tableau de bord.
-- ✅ **Logement** : les résidences CROUS de votre commune, avec le loyer minimum réel. Les villes qui portent le même nom sont bien distinguées (par exemple Saint-Denis en Seine-Saint-Denis et Saint-Denis à La Réunion).
+- ✅ **Logement** : les résidences CROUS de votre commune. Les villes qui portent le même nom sont bien distinguées (par exemple Saint-Denis en Seine-Saint-Denis et Saint-Denis à La Réunion).
+- ☑️ **Loyer** : chaque résidence CROUS affiche son loyer minimum réel.
 - ✅ **Aide au logement (APL)** : explications réécrites d'après Service-Public (règle du 1er juillet 2026, exceptions, droit ouvert le mois suivant la demande).
 - ✅ **Emploi** : sans connexion à France Travail, la page affiche « Offres indisponibles » au lieu de fausses offres. La règle des 964 heures de travail par an (60 % d'un temps plein) est expliquée, avec le cas des étudiants algériens à part.
 - ✅ **Santé** : les numéros d'urgence (15, 17, 18, 112 et 114 par SMS) restent affichés, même quand le service santé est en panne. Les guides (Sécurité sociale, carte européenne d'assurance maladie) suivent les pages officielles d'ameli et de Service-Public.
 - ✅ **En cas de panne** : un écran clair avec un bouton « Réessayer ». Vous restez connecté.
 - ✅ **Paramètres** : votre prénom est enregistré ou effacé, et le reste après rechargement de la page.
-- ✅ **Liens vérifiés** : aucun lien cassé (aucune erreur 404) sur les 46 liens externes et les 17 pages parcourues.
+- ✅ **Liens vérifiés** : aucune erreur 404 sur les 46 liens externes et les 17 pages parcourues ; 3 liens (Leboncoin, SeLoger, APEC) à ouvrir à la main.
 - ✅ **Nouvelle police d'écriture (Figtree)**, servie directement par WelHome : votre navigateur ne contacte pas Google.
 - ☑️ **Plus d'éléments factices** : retrait des ressources inventées, du faux chargement, de la recherche, de la cloche de notifications, des réglages de notifications, du bouton « English » et du lien « mot de passe oublié », qui ne fonctionnaient pas.
 - ☑️ **Mobile** : boutons plus grands (48 px de haut), plus faciles à toucher.
@@ -30,8 +31,10 @@ Validé par @qasec le 20/12/2026 (version contrôlée : commit `f51e53b` ; tests
 - ✅ **Démo locale complète** en conteneurs (`welhome-backend/docker-compose.demo.yml`) : site, comptes (auth), santé et leurs bases. Les secrets sont générés au premier démarrage. Voir le [README](README.md).
 - ✅ **Mots de passe de base obligatoires** : auth et santé refusent de démarrer sans mot de passe, avec un message clair.
 - ✅ **Exposition réduite** : bases, passerelle et démo n'écoutent que sur `127.0.0.1` ; les bases de la démo ne sont pas publiées.
-- ✅ **Données externes (`/api/external/*`)** : 400 si la demande est invalide, 502 si la source est en panne, 503 si la clé manque, toujours avec un message lisible par un étudiant (`meta.error`). Une réponse 200 avec une liste vide veut dire « aucun résultat ». Le jeu de données CROUS est gardé 12 h ; le jeton France Travail est renouvelé automatiquement.
-- ✅ **En-têtes de sécurité** sur les pages : `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` ; `X-Powered-By` retiré. Pages déclarées en français (`lang="fr"`).
+- ✅ **Données externes (`/api/external/*`)** : 400 si la demande est invalide, 503 si la clé manque, toujours avec un message lisible par un étudiant (`meta.error`). Une réponse 200 avec une liste vide veut dire « aucun résultat ».
+- ☑️ **Données externes, suite** : 502 si la source est en panne ; le jeu de données CROUS est gardé 12 h ; le jeton France Travail est renouvelé automatiquement.
+- ✅ **En-têtes de sécurité** sur les pages : `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` ; `X-Powered-By` retiré.
+- ☑️ **Langue** : pages déclarées en français (`lang="fr"`).
 - ✅ **Frontend remis d'aplomb** : Next.js 16.5.3, npm seul (fichier pnpm supprimé), 0 vulnérabilité à `npm audit`, ESLint, contrôle des types et build sans erreur.
 - ✅ **Tests** : frontend 0 → 188 (Vitest) ; auth 18 → 20 ; santé 4 → 9 ; nouveaux tests de bout en bout Playwright (36 réussis, ordinateur et mobile 390 px), qui refusent de tourner ailleurs qu'en local.
 - 🚧 **Intégration continue** (`.github/workflows/ci.yml` : frontend, auth, santé) : écrite, pas encore exécutée sur GitHub.
