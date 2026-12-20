@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
-import { Lora, JetBrains_Mono } from 'next/font/google'
+import { Figtree } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
-const lora = Lora({ subsets: ["latin"], variable: "--font-lora" });
-const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
+const figtree = Figtree({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-figtree",
+});
 
 export const metadata: Metadata = {
   title: 'WelHome - Votre guide pour vivre en France',
@@ -35,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="fr" className={`${lora.variable} ${jetbrainsMono.variable}`}>
+    <html lang="fr" className={figtree.variable}>
       <body className="font-sans antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
