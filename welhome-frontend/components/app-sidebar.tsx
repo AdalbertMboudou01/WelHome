@@ -2,12 +2,14 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
+import { useSWRConfig } from "swr"
 import { Home, Heart, Building2, Briefcase, Settings, LogOut, Menu, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { clearToken } from "@/lib/auth-storage"
 import { Button } from "@/components/ui/button"
 import { useEffect, useState } from "react"
 import { apiFetch, handleUnauthorized } from "@/lib/api"
+import { withNext } from "@/lib/safe-redirect"
 
 function initialsFromEmail(email: string): string {
   const local = email.split("@")[0] ?? ""
@@ -32,22 +34,31 @@ type MeResponse = {
 export function AppSidebar() {
   const pathname = usePathname()
   const router = useRouter()
+  const { mutate } = useSWRConfig()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [me, setMe] = useState<MeResponse | null>(null)
+  const [meFailed, setMeFailed] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const res = await apiFetch("/api/auth/me")
-      if (cancelled) return
-      if (handleUnauthorized(res)) {
-        const next = pathname || "/dashboard"
-        router.replace(`/login?next=${encodeURIComponent(next)}`)
-        return
+      try {
+        const res = await apiFetch("/api/auth/me")
+        if (cancelled) return
+        if (handleUnauthorized(res)) {
+          router.replace(withNext("/login", pathname))
+          return
+        }
+        if (!res.ok) throw new Error(`Profil : ${res.status}`)
+        const data = (await res.json()) as MeResponse
+        if (!cancelled) {
+          setMe(data)
+          setMeFailed(false)
+        }
+      } catch {
+        // Panne passagère : le menu reste utilisable, nouvel essai au prochain changement de page.
+        if (!cancelled) setMeFailed(true)
       }
-      if (!res.ok) return
-      const data = (await res.json()) as MeResponse
-      if (!cancelled) setMe(data)
     })()
     return () => {
       cancelled = true
@@ -56,18 +67,22 @@ export function AppSidebar() {
 
   function handleLogout() {
     clearToken()
+    // Vide les données en mémoire : le compte suivant ne doit pas voir celles-ci.
+    void mutate(() => true, undefined, { revalidate: false })
     router.push("/login")
   }
 
   return (
     <>
       {/* Mobile menu button */}
-      <div className="lg:hidden fixed top-4 left-4 z-50">
+      <div className="lg:hidden fixed top-2 left-4 z-50">
         <Button
           variant="outline"
           size="icon"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="bg-card"
+          className="h-12 w-12 bg-card"
+          aria-label={mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-expanded={mobileMenuOpen}
         >
           {mobileMenuOpen ? (
             <X className="h-5 w-5" />
@@ -138,7 +153,7 @@ export function AppSidebar() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-sidebar-foreground truncate" title={me?.email}>
-                  {me?.email ?? "Chargement…"}
+                  {me?.email ?? (meFailed ? "Compte indisponible" : "Chargement…")}
                 </p>
               </div>
             </div>

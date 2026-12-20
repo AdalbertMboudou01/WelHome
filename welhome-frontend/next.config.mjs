@@ -28,7 +28,15 @@ function apiRewrites() {
   ]
 }
 
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // Interdit d'afficher WelHome dans la page d'un autre site (piège au clic).
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+]
+
 const nextConfig = {
+  poweredByHeader: false,
   turbopack: {
     root: __dirname,
     // Sans package.json à la racine du dépôt, PostCSS/Turbopack remonte jusqu’au
@@ -39,11 +47,11 @@ const nextConfig = {
       "@tailwindcss/postcss": path.join(__dirname, "node_modules/@tailwindcss/postcss"),
     },
   },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
     unoptimized: true,
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }]
   },
   async rewrites() {
     return apiRewrites()

@@ -20,7 +20,7 @@ export function ErrorState({
       <h3 className="text-base font-medium text-foreground mb-1">{title}</h3>
       <p className="text-sm text-muted-foreground max-w-sm">{description}</p>
       {onRetry && (
-        <Button onClick={onRetry} variant="outline" className="mt-4">
+        <Button onClick={onRetry} variant="outline" className="mt-4 h-12">
           <RefreshCw className="w-4 h-4 mr-2" />
           Réessayer
         </Button>

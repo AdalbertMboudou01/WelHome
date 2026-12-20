@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { EmergencyNumbers } from "@/components/emergency-numbers"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -46,11 +47,13 @@ export function SanteGuideArticle(props: Props) {
           </CardContent>
         </Card>
 
+        {content.showEmergencyNumbers && <EmergencyNumbers />}
+
         {content.steps.length > 0 && (
         <section>
           <h2 className="text-lg font-medium text-foreground mb-4 flex items-center gap-2">
             <FileText className="w-5 h-5 text-blue-500" aria-hidden />
-            Etapes a suivre
+            Étapes à suivre
           </h2>
           <div className="space-y-3">
             {content.steps.map((step, index) => (
@@ -76,7 +79,7 @@ export function SanteGuideArticle(props: Props) {
           <section>
             <h2 className="text-lg font-medium text-foreground mb-4 flex items-center gap-2">
               <FileText className="w-5 h-5 text-amber-500" aria-hidden />
-              Documents necessaires
+              Documents nécessaires
             </h2>
             <Card className="border border-border">
               <CardContent className="p-4">
